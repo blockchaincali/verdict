@@ -2,7 +2,7 @@
 # Deploys the parimutuel package, then the verdict realm.
 # Run scripts/setns.sh first so the paths use your namespace.
 #
-#   KEY=mykey NS=g1... CHAINID=<chain-id> REMOTE=https://rpc.<testnet>.gno.land:443 ./scripts/deploy.sh
+#   KEY=mykey NS=g1... CHAINID=onyx-1 REMOTE=https://rpc.onyx.testnets.gno.land:443 ./scripts/deploy.sh
 #
 # Current testnet chain id and RPC: https://docs.gno.land/resources/gnoland-networks
 set -euo pipefail
@@ -28,6 +28,16 @@ deploy() {
 }
 
 deploy "$ROOT/gno.land/p/$NS/parimutuel" "gno.land/p/$NS/parimutuel"
+
+# Onyx and mainnet use the "inert" submission policy: a new package stays
+# inactive until the gpao approval oracle type-checks it and enables it.
+# The realm imports the package, so the package must be active first.
+echo
+echo "Package submitted. Check that it is approved before deploying the realm:"
+echo "  https://gpas.onyx.testnets.gno.land  ->  gno.land/p/$NS/parimutuel"
+read -r -p "Press Enter once it shows as enabled... "
+
 deploy "$ROOT/gno.land/r/$NS/verdict" "gno.land/r/$NS/verdict"
+echo "Realm submitted. Check gpas again for gno.land/r/$NS/verdict."
 
 echo "Done. Open the realm in gnoweb: /r/$NS/verdict"

@@ -88,8 +88,10 @@ gnodev ./examples/gno.land/p/verdictns/parimutuel ./examples/gno.land/r/verdictn
 gnokey add verdict                    # note the g1... address
 # fund it from https://faucet.gno.land
 ./scripts/setns.sh g1YOURADDRESS      # rewrites "verdictns" to your namespace
-KEY=verdict NS=g1YOURADDRESS CHAINID=<chain-id> REMOTE=<rpc-url> ./scripts/deploy.sh
+KEY=verdict NS=g1YOURADDRESS CHAINID=onyx-1 REMOTE=https://rpc.onyx.testnets.gno.land:443 ./scripts/deploy.sh
 ```
+
+Onyx runs mainnet's rules. A new package is stored **inert** until the gpao approval oracle type-checks it and enables it. Check its status at [gpas.onyx.testnets.gno.land](https://gpas.onyx.testnets.gno.land). The script waits for you to confirm that the package is enabled before it deploys the realm that imports it.
 
 For the current testnet chain ID and RPC, see the [Gno networks list](https://docs.gno.land/resources/gnoland-networks).
 
