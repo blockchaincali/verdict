@@ -1,0 +1,98 @@
+# Verdict
+
+**Put your GNOT where your opinion is.**
+
+Verdict is a prediction market on Gno.land. You bet GNOT on yes/no questions. Everyone on the winning side splits the pool.
+
+Gno.land has more than 3.2 million GNOT holders and very few places to use the token. Verdict gives them one that is simple and social.
+
+## Two kinds of markets
+
+| | GovDAO markets | Community markets |
+|---|---|---|
+| Question | "Will GovDAO proposal #N pass?" | Any yes/no question |
+| Who opens it | Anyone, for a proposal that is open for votes | Anyone |
+| Betting closes | Automatically, when voting ends | At the close time the creator sets |
+| Resolution | **Trustless.** `Settle()` reads the result straight from `gno.land/r/gov/dao`. No oracle, no admin. | The creator resolves it. The creator **cannot bet** on their own market. |
+| Safety net | Unresolved after 60 days → anyone can void it and refund everyone | Unresolved 7 days after close → anyone can void it and refund everyone |
+
+The GovDAO kind only works on Gno. A Gno realm can read another realm's state directly, so the proposal's own on-chain result is the oracle.
+
+## How payouts work (pari-mutuel)
+
+- Stakes on YES and NO go into one pool.
+- If YES wins, each YES bettor gets `stake / total YES × (pool − fee)`. The same applies to NO.
+- There is a 1% fee. It is taken **only** when the market has both winners and losers.
+- If nobody backed the winning side, or the market is voided, everyone gets a **full refund**.
+- Winners press **Claim** on the market page.
+
+The math lives in a separate reusable package, **`gno.land/p/verdictns/parimutuel`**. It is coin-agnostic and only keeps the ledger. Any realm can import it for its own pools, such as tournament brackets, office pools or "will it ship by Friday" bets. It uses 128-bit intermediate math, so large pools can't overflow.
+
+## Using it (gnoweb)
+
+The realm renders a full UI in gnoweb, so no separate frontend is needed:
+
+| Path | What you see |
+|---|---|
+| `/r/verdictns/verdict` | Open markets with odds, recently resolved markets, total volume |
+| `/r/verdictns/verdict:m/<id>` | Odds bar, pool sizes, payout multipliers, one-click bet buttons (1 / 10 / 100 GNOT), positions |
+| `/r/verdictns/verdict:leaderboard` | Top forecasters by realized profit |
+| `/r/verdictns/verdict:u/<address>` | Your positions and anything you can claim |
+| `/r/verdictns/verdict:new` | Open a market |
+
+### Functions
+
+| Function | Who | Notes |
+|---|---|---|
+| `CreateGovDAOMarket(pid)` | anyone | Proposal must be open for votes. One market per proposal. |
+| `CreateMarket(question, closeInHours)` | anyone | 1h to 90 days. Max 200 chars. |
+| `Bet(id, side)` + `-send <n>ugnot` | anyone | `side` = `yes` / `no`. Minimum 0.1 GNOT. |
+| `Settle(id)` | anyone | GovDAO markets, once the proposal is accepted or denied. |
+| `Resolve(id, outcome)` | market creator | Community markets: `yes`, `no` or `void`, after close and within 7 days. |
+| `VoidExpired(id)` | anyone | Refunds everyone after the resolution deadline. |
+| `Claim(id)` | bettors | Pays winnings or refund. |
+| `AdminVoid(id, reason)` | admin | Community markets only (spam or ambiguous questions). The admin **cannot** touch GovDAO markets. |
+| `SetFee(bps)`, `SetFeeRecipient`, `TransferAdmin` | admin | Fee is capped at 3% and applies to new markets only. |
+
+Read-only helpers for bots and other realms: `MarketCount`, `GetOdds`, `GetOutcome`, `PendingPayout`, `MarketForProposal`.
+
+Events: `MarketCreated`, `BetPlaced`, `MarketResolved`, `Claimed`.
+
+## Security notes
+
+- **Payments.** Every state-changing call requires a direct user call (`IsUserCall`). This means `OriginSend` always describes coins that really reached the realm. It is the same rule `r/demo/defi/atomicswap` uses.
+- **GovDAO status parsing.** GovDAO doesn't export proposal status, so Verdict parses the status block that `r/gov/dao` renders. Proposal descriptions are author-controlled, so Verdict trusts only the **last** `### Stats` block, and only if the voting-list link follows it. A fake block pasted into a description can't settle a market (there is a test for this). If GovDAO ever changes its page format, parsing returns `UNKNOWN`. Bets and settlement then stop, and `VoidExpired` refunds everyone after the deadline. Funds can't be locked.
+- **Conflict of interest.** Community market creators can't bet on markets they resolve.
+
+## Develop and test
+
+Requires the Gno toolchain (Linux, macOS or WSL).
+
+```bash
+git clone https://github.com/gnolang/gno && cd gno && make install
+
+# put the code where the toolchain can resolve imports
+cp -r /path/to/verdict/gno.land/p/verdictns examples/gno.land/p/
+cp -r /path/to/verdict/gno.land/r/verdictns examples/gno.land/r/
+
+gno test ./examples/gno.land/p/verdictns/parimutuel/ -v
+gno test ./examples/gno.land/r/verdictns/verdict/ -v
+
+# local chain + gnoweb with hot reload
+gnodev ./examples/gno.land/p/verdictns/parimutuel ./examples/gno.land/r/verdictns/verdict
+```
+
+## Deploy (testnet)
+
+```bash
+gnokey add verdict                    # note the g1... address
+# fund it from https://faucet.gno.land
+./scripts/setns.sh g1YOURADDRESS      # rewrites "verdictns" to your namespace
+KEY=verdict NS=g1YOURADDRESS CHAINID=<chain-id> REMOTE=<rpc-url> ./scripts/deploy.sh
+```
+
+For the current testnet chain ID and RPC, see the [Gno networks list](https://docs.gno.land/resources/gnoland-networks).
+
+## License
+
+Apache-2.0
