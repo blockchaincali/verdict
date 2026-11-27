@@ -52,3 +52,12 @@ export interface GovProposal {
   title: string;
   status: "ACTIVE" | "ACCEPTED" | "REJECTED" | "UNKNOWN";
 }
+
+export interface LeaderEntry {
+  address: string;
+  profit: number;
+  atStake: number;
+  bets: number;
+  wins: number;
+  settled: number;
+}

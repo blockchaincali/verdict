@@ -1,7 +1,7 @@
 // Server-side reads from the Gno RPC. Only used in route handlers and server
 // components, so the browser never talks to the RPC directly (no CORS issues).
 import { REALM_PATH, RPC_URL } from "./config";
-import type { GovProposal, LeaderRow, Market, UserRecord } from "./types";
+import type { GovProposal, LeaderEntry, LeaderRow, Market, UserRecord } from "./types";
 
 /** Evaluates `<realm>.<expr>` with vm/qeval_json and returns the first result's string value. */
 async function qevalString(expr: string): Promise<string> {
@@ -111,4 +111,47 @@ export async function getGovProposals(pages = 2): Promise<GovProposal[]> {
 
 function unescapeMd(s: string): string {
   return s.replace(/\\([\\`*_{}\[\]()#+\-.!|<>~])/g, "$1");
+}
+
+/** What a position pays on a resolved market, mirroring the realm's pari-mutuel math. */
+function payoutFor(m: Market, yes: number, no: number): number {
+  const total = m.yes + m.no;
+  if (m.outcome === "void") return yes + no;
+  const side = m.outcome === "yes" ? m.yes : m.no;
+  const mine = m.outcome === "yes" ? yes : no;
+  if (!mine || !side) return 0;
+  const fee = side === total ? 0 : Math.floor((total * m.feeBps) / 10000);
+  // BigInt avoids float error on large pools, like the realm's 128-bit mulDiv
+  return Number((BigInt(mine) * BigInt(total - fee)) / BigInt(side));
+}
+
+/**
+ * Leaderboard ranked by profit on SETTLED markets only, so an open bet never
+ * shows as a loss. Open positions are reported separately as "at stake".
+ */
+export async function getLeaderboardSettled(limit = 50): Promise<LeaderEntry[]> {
+  const [rows, markets] = await Promise.all([getLeaderboard(100), getMarkets(0, 100)]);
+  const byId = new Map(markets.map((m) => [m.id, m]));
+  const users = await Promise.all(rows.map((r) => getUser(r.address).catch(() => null)));
+  const out: LeaderEntry[] = [];
+  users.forEach((u, i) => {
+    if (!u) return;
+    let profit = 0, atStake = 0, wins = 0, settled = 0;
+    for (const p of u.positions) {
+      const m = byId.get(p.id);
+      if (!m) continue;
+      const stake = p.yes + p.no;
+      if (m.outcome === "pending") {
+        atStake += stake;
+      } else {
+        settled++;
+        const pay = payoutFor(m, p.yes, p.no);
+        profit += pay - stake;
+        if (m.outcome !== "void" && pay > stake) wins++;
+      }
+    }
+    out.push({ address: rows[i].address, profit, atStake, bets: rows[i].bets, wins, settled });
+  });
+  out.sort((a, b) => b.profit - a.profit || b.wins - a.wins || b.atStake - a.atStake);
+  return out.slice(0, limit);
 }

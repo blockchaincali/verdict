@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getGovProposals, getLeaderboard, getMarket, getMarkets, getUser } from "@/lib/chain";
+import { getGovProposals, getLeaderboardSettled, getMarket, getMarkets, getUser } from "@/lib/chain";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
       case "proposals":
         return ok(await getGovProposals(2));
       case "leaderboard":
-        return ok(await getLeaderboard(Number(q.get("limit") || 50)));
+        return ok(await getLeaderboardSettled(Number(q.get("limit") || 50)));
     }
     return NextResponse.json({ error: "unknown fn" }, { status: 400 });
   } catch (e) {

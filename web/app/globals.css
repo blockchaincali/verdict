@@ -312,3 +312,8 @@ h3 { margin: 0 0 10px; font-size: 1.1rem; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* leaderboard */
+.board { padding-top: 12px; }
+.table-wrap { overflow-x: auto; }
+.table td, .table th { white-space: nowrap; }
