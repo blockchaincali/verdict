@@ -22,13 +22,17 @@ func fund() {
 	testing.IssueCoins(pkgAddr, chain.Coins{{"ugnot", 10_000_000_000}})
 }
 
+// as makes the next calls come from addr's wallet, attaching send ugnot.
+// SetOriginSend rebuilds the test context without the current realm, so it
+// must run BEFORE SetRealm, or the user identity is lost.
 func as(addr address, send int64) {
-	testing.SetRealm(testing.NewUserRealm(addr))
 	if send > 0 {
 		testing.SetOriginSend(chain.Coins{{"ugnot", send}})
 	} else {
 		testing.SetOriginSend(chain.Coins{})
 	}
+	testing.SetOriginCaller(addr)
+	testing.SetRealm(testing.NewUserRealm(addr))
 }
 
 func TestCommunityMarketFlow(cur realm, t *testing.T) {
