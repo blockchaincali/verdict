@@ -21,6 +21,7 @@ deploy() {
     -pkgpath "$path" \
     -gas-fee 1000000ugnot \
     -gas-wanted 50000000 \
+    -max-deposit 20000000ugnot \
     -broadcast \
     -chainid "$CHAINID" \
     -remote "$REMOTE" \
@@ -34,7 +35,7 @@ deploy "$ROOT/gno.land/p/$NS/parimutuel" "gno.land/p/$NS/parimutuel"
 # The realm imports the package, so the package must be active first.
 echo
 echo "Package submitted. Check that it is approved before deploying the realm:"
-echo "  https://gpas.onyx.testnets.gno.land  ->  gno.land/p/$NS/parimutuel"
+echo "  https://gpas.latest.testnets.gno.land  ->  gno.land/p/$NS/parimutuel"
 read -r -p "Press Enter once it shows as enabled... "
 
 deploy "$ROOT/gno.land/r/$NS/verdict" "gno.land/r/$NS/verdict"
