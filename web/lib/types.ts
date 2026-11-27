@@ -46,3 +46,9 @@ export interface LeaderRow {
   bets: number;
   wins: number;
 }
+
+export interface GovProposal {
+  id: number;
+  title: string;
+  status: "ACTIVE" | "ACCEPTED" | "REJECTED" | "UNKNOWN";
+}

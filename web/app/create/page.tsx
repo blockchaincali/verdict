@@ -1,19 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { call } from "@/lib/adena";
 import { api } from "@/lib/api";
 import { GNOWEB_URL } from "@/lib/config";
 import { useWallet } from "@/components/Wallet";
+import Suggestions from "@/components/Suggestions";
+import type { Market } from "@/lib/types";
 
-const IDEAS = [
-  "Will GNOT trade above $0.10 on GnoSwap before Jan 31?",
-  "Will IBC transfers go live on Gno.land mainnet before Mar 1?",
-  "Will 10 new apps launch on Gno.land mainnet before Feb 1?",
-];
-
-export default function Create() {
+function CreateForm() {
   const { address, connect } = useWallet();
   const router = useRouter();
   const [mode, setMode] = useState<"govdao" | "community">("govdao");
@@ -23,13 +19,26 @@ export default function Create() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  const [markets, setMarkets] = useState<Market[] | null>(null);
+
   useEffect(() => {
-    const q = new URLSearchParams(window.location.search).get("q");
+    api.markets(0, 100).then(setMarkets).catch(() => setMarkets([]));
+  }, []);
+
+  // ?q= and ?h= come from suggestions (also when clicked on this same page)
+  const sp = useSearchParams();
+  const search = sp.toString();
+  useEffect(() => {
+    const q = sp.get("q");
+    const h = sp.get("h");
     if (q) {
       setMode("community");
       setQuestion(q.slice(0, 200));
+      if (h && /^\d+$/.test(h)) setHours(h);
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   async function submit() {
     setErr(null);
@@ -111,13 +120,6 @@ export default function Create() {
             />
             <small className="muted">{question.length}/200</small>
           </label>
-          <div className="ideas">
-            {IDEAS.map((i) => (
-              <button key={i} onClick={() => setQuestion(i)}>
-                {i}
-              </button>
-            ))}
-          </div>
           <label>
             Betting closes in (hours)
             <input inputMode="numeric" value={hours} onChange={(e) => setHours(e.target.value)} />
@@ -129,6 +131,16 @@ export default function Create() {
       <button className="btn big" disabled={busy} onClick={submit}>
         {busy ? "Confirm in Adena…" : address ? "Create market" : "Connect & create"}
       </button>
+
+      <Suggestions markets={markets} compact />
     </div>
+  );
+}
+
+export default function Create() {
+  return (
+    <Suspense fallback={null}>
+      <CreateForm />
+    </Suspense>
   );
 }

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getLeaderboard, getMarket, getMarkets, getUser } from "@/lib/chain";
+import { getGovProposals, getLeaderboard, getMarket, getMarkets, getUser } from "@/lib/chain";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,8 @@ export async function GET(req: NextRequest) {
         return ok(await getMarket(Number(q.get("id"))));
       case "user":
         return ok(await getUser(String(q.get("addr") || "")));
+      case "proposals":
+        return ok(await getGovProposals(2));
       case "leaderboard":
         return ok(await getLeaderboard(Number(q.get("limit") || 50)));
     }

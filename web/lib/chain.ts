@@ -1,7 +1,7 @@
 // Server-side reads from the Gno RPC. Only used in route handlers and server
 // components, so the browser never talks to the RPC directly (no CORS issues).
 import { REALM_PATH, RPC_URL } from "./config";
-import type { LeaderRow, Market, UserRecord } from "./types";
+import type { GovProposal, LeaderRow, Market, UserRecord } from "./types";
 
 /** Evaluates `<realm>.<expr>` with vm/qeval_json and returns the first result's string value. */
 async function qevalString(expr: string): Promise<string> {
@@ -63,4 +63,52 @@ function int(n: number): number {
   const v = Math.trunc(Number(n));
   if (!Number.isFinite(v) || v < 0 || v > 1_000_000_000) throw new Error("bad number");
   return v;
+}
+
+/** Renders a realm path with vm/qrender and returns the markdown. */
+async function qrender(pkgPath: string, path: string): Promise<string> {
+  const data = Buffer.from(`${pkgPath}:${path}`).toString("base64");
+  const res = await fetch(RPC_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: "vm/qrender", data } }),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`RPC HTTP ${res.status}`);
+  const body = await res.json();
+  const base = body?.result?.response?.ResponseBase;
+  if (base?.Error) throw new Error(base.Log || "render failed");
+  return Buffer.from(base?.Data || "", "base64").toString("utf8");
+}
+
+/**
+ * The newest GovDAO proposals, read from the list page of gno.land/r/gov/dao.
+ * Each item looks like:
+ *   ### [Prop #43 - Some title](/r/gov/dao:43)
+ *   Author: ...
+ *   Status: ACCEPTED
+ * Used only for suggestions: market settlement reads the proposal page on-chain.
+ */
+export async function getGovProposals(pages = 2): Promise<GovProposal[]> {
+  const out: GovProposal[] = [];
+  const seen = new Set<number>();
+  for (let page = 1; page <= pages; page++) {
+    const md = await qrender("gno.land/r/gov/dao", page === 1 ? "" : `?page=${page}`);
+    const re = /### \[Prop #(\d+) - ([\s\S]*?)\]\([^)]*\)\s*\n[\s\S]*?Status: (ACTIVE|ACCEPTED|REJECTED|UNKNOWN)/g;
+    let m: RegExpExecArray | null;
+    let found = 0;
+    while ((m = re.exec(md))) {
+      const id = Number(m[1]);
+      if (seen.has(id)) continue;
+      seen.add(id);
+      found++;
+      out.push({ id, title: unescapeMd(m[2]).trim(), status: m[3] as GovProposal["status"] });
+    }
+    if (found === 0) break;
+  }
+  return out.sort((a, b) => b.id - a.id);
+}
+
+function unescapeMd(s: string): string {
+  return s.replace(/\\([\\`*_{}\[\]()#+\-.!|<>~])/g, "$1");
 }

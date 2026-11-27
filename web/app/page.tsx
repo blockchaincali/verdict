@@ -7,6 +7,7 @@ import type { Market } from "@/lib/types";
 import { gnot } from "@/lib/format";
 import { ErrorBox, MarketCard, Spinner } from "@/components/ui";
 import Typewriter from "@/components/Typewriter";
+import Suggestions from "@/components/Suggestions";
 
 type Tab = "open" | "closing" | "govdao" | "resolved";
 
@@ -90,6 +91,8 @@ export default function Home() {
           )}
         </p>
       </section>
+
+      <Suggestions markets={markets} />
 
       <section id="markets" className="markets">
         <div className="section-head">
