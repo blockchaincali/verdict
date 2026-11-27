@@ -12,14 +12,21 @@ const LINKS = [
   { href: "/leaderboard", label: "Leaderboard" },
 ];
 
+/** The mark: a V whose strokes are YES (jade) and NO (coral), meeting at a brass point. */
+export function Mark({ size = 28 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 32 32" width={size} height={size} aria-hidden="true">
+      <path d="M5 6 L16 25" stroke="var(--yes)" strokeWidth="5" strokeLinecap="round" />
+      <path d="M27 6 L16 25" stroke="var(--no)" strokeWidth="5" strokeLinecap="round" />
+      <circle cx="16" cy="25" r="3.6" fill="var(--brass)" />
+    </svg>
+  );
+}
+
 export function Logo() {
   return (
     <Link href="/" className="logo" aria-label="Verdict home">
-      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-        <rect x="3" y="24" width="26" height="4" rx="1.5" fill="currentColor" opacity=".35" />
-        <rect x="9" y="6" width="14" height="7" rx="2" transform="rotate(-30 16 9.5)" fill="var(--brass)" />
-        <rect x="14.6" y="11" width="2.8" height="13" rx="1.4" transform="rotate(-30 16 17.5)" fill="currentColor" />
-      </svg>
+      <Mark />
       <span>Verdict</span>
     </Link>
   );

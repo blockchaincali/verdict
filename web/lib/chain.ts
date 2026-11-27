@@ -26,7 +26,9 @@ async function qevalString(expr: string): Promise<string> {
   }
   const raw = Buffer.from(base?.Data || "", "base64").toString("utf8");
   if (!raw || raw === "null") throw new Error("empty response");
-  const values = JSON.parse(raw);
+  const parsed = JSON.parse(raw);
+  // Older nodes return a bare array of TypedValues; current ones wrap it as {"results": [...]}.
+  const values = Array.isArray(parsed) ? parsed : parsed?.results;
   const v = Array.isArray(values) ? values[0]?.V : undefined;
   if (!v || typeof v.value !== "string") {
     throw new Error("unexpected qeval_json shape: " + raw.slice(0, 200));

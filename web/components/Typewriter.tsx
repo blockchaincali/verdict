@@ -39,14 +39,17 @@ export default function Typewriter({ markets }: { markets: Market[] | null }) {
   }, [markets]);
 
   const [idx, setIdx] = useState(0);
-  const [shown, setShown] = useState("");
-  const [phase, setPhase] = useState<"typing" | "holding" | "deleting">("typing");
-  const [reduced, setReduced] = useState(false);
+  // start with the full motto on screen, so the first frame matches the static version
+  const [shown, setShown] = useState(MOTTO);
+  const [phase, setPhase] = useState<"typing" | "holding" | "deleting">("holding");
+  const [reduced, setReduced] = useState(true);
   const linesRef = useRef(lines);
   linesRef.current = lines;
 
+  // Static headline when motion is reduced, and on phones: a fixed headline reads
+  // better on a small screen and keeps the main thread free for taps.
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce), (max-width: 680px)");
     setReduced(mq.matches);
     const on = () => setReduced(mq.matches);
     mq.addEventListener("change", on);
@@ -85,9 +88,23 @@ export default function Typewriter({ markets }: { markets: Market[] | null }) {
   const done = phase === "holding";
 
   if (reduced) {
+    const top = lines.find((l) => l.market)?.market;
     return (
       <div className="tw">
         <h1 className="tw-text">{MOTTO}</h1>
+        {top && (
+          <Link href={`/m/${top.id}`} className="tw-static">
+            <span className="tw-label">{top.kind === "govdao" ? "Live GovDAO market" : "Live market"}</span>
+            <span className="tw-static-q">{top.question}</span>
+            <span className="tw-static-row">
+              <span className="tw-mini">
+                <span className="tw-mini-yes" style={{ width: `${top.yesBps / 100}%` }} />
+              </span>
+              <span className="yes-txt">{pct(top.yesBps)} yes</span>
+              <span className="tw-pool">{gnot(top.yes + top.no)} GNOT in play</span>
+            </span>
+          </Link>
+        )}
       </div>
     );
   }

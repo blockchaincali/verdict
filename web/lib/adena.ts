@@ -32,7 +32,14 @@ export class WalletError extends Error {}
 /** Connects Adena, makes sure it is on the right chain, and returns the address. */
 export async function connect(): Promise<string> {
   const adena = getAdena();
-  if (!adena) throw new WalletError("Adena wallet not found. Install it from adena.app, then refresh.");
+  if (!adena) {
+    const mobile = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    throw new WalletError(
+      mobile
+        ? "No Adena wallet in this browser. To bet, open Verdict on a computer with the Adena extension installed (adena.app). You can still browse markets here."
+        : "Adena wallet not found. Install it from adena.app, then refresh this page.",
+    );
+  }
 
   const est = await adena.AddEstablish("Verdict");
   if (est.status !== "success" && est.type !== "ALREADY_CONNECTED") {
