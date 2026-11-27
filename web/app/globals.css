@@ -60,7 +60,7 @@ h3 { margin: 0 0 10px; font-size: 1.1rem; }
 .skip:focus { left: 12px; }
 
 /* ---------- nav ---------- */
-.nav { position: sticky; top: 0; z-index: 20; background: rgba(15, 21, 48, 0.78); backdrop-filter: saturate(140%) blur(14px); -webkit-backdrop-filter: saturate(140%) blur(14px); border-bottom: 1px solid var(--line-soft); }
+.nav { position: sticky; top: 0; z-index: 20; background: rgba(15, 21, 48, 0.96); backdrop-filter: saturate(140%) blur(14px); -webkit-backdrop-filter: saturate(140%) blur(14px); border-bottom: 1px solid var(--line-soft); }
 .nav-inner { display: flex; align-items: center; gap: 32px; height: var(--nav-h); }
 .logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 1.3rem; letter-spacing: -0.03em; color: var(--paper); }
 .nav-links { display: flex; gap: 4px; flex: 1; }

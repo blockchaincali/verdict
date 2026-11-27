@@ -78,6 +78,10 @@ export default function Home() {
             "Reading the chain…"
           ) : open.length === 0 ? (
             "No open markets yet. The first question is yours to ask."
+          ) : inPlay === 0 ? (
+            <>
+              <b>{open.length}</b> open {open.length === 1 ? "market is" : "markets are"} waiting for a first bet.
+            </>
           ) : (
             <>
               <b>{gnot(inPlay)} GNOT</b> riding on <b>{open.length}</b> open {open.length === 1 ? "market" : "markets"}
