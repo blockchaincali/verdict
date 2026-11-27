@@ -104,6 +104,7 @@ func TestMultiplier(t *testing.T) {
 	p := New(0)
 	uassert.Equal(t, int64(0), p.Multiplier(Yes))
 	uassert.NoError(t, p.Place(alice, Yes, 1_000_000))
+	uassert.Equal(t, int64(10_000), p.Multiplier(Yes)) // one-sided: refund, 1.00x
 	uassert.NoError(t, p.Place(bob, No, 3_000_000))
 	uassert.Equal(t, int64(40_000), p.Multiplier(Yes)) // 4.0x
 	uassert.Equal(t, int64(13_333), p.Multiplier(No))  // 1.33x

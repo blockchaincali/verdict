@@ -287,6 +287,10 @@ func (p *Pool) Multiplier(side Outcome) int64 {
 	if s == 0 {
 		return 0
 	}
+	if s == p.Total() {
+		// Nobody on the other side: a win is a full refund, and no fee is taken.
+		return 10_000
+	}
 	net := p.Total() - mulDiv(p.Total(), p.feeBps, 10_000)
 	return mulDiv(net, 10_000, s)
 }
