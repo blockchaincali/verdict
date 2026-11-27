@@ -95,6 +95,28 @@ Onyx runs mainnet's rules. A new package is stored **inert** until the gpao appr
 
 For the current testnet chain ID and RPC, see the [Gno networks list](https://docs.gno.land/resources/gnoland-networks).
 
+## Web app (Vercel)
+
+`web/` is a Next.js frontend: connect the Adena wallet, browse markets, bet in one click, create markets, a leaderboard, and a share-to-X card for every market. It reads chain state through the realm's JSON functions (`MarketsJSON`, `MarketJSON`, `UserJSON`, `LeaderboardJSON`) using `vm/qeval_json`. Writes go straight from the user's Adena wallet to the realm. The chain stays the only source of truth.
+
+Run locally:
+
+```bash
+cd web
+cp .env.example .env.local   # set NEXT_PUBLIC_REALM_PATH to your deployed realm
+npm install && npm run dev   # http://localhost:3000
+```
+
+Deploy on Vercel:
+1. Import the GitHub repo in Vercel and set **Root Directory** to `web`.
+2. Add these environment variables:
+   - `NEXT_PUBLIC_REALM_PATH`: `gno.land/r/<your-g1-address>/verdict`
+   - `NEXT_PUBLIC_CHAIN_ID`: `onyx-1`
+   - `NEXT_PUBLIC_RPC_URL`: `https://rpc.onyx.testnets.gno.land:443`
+   - `NEXT_PUBLIC_GNOWEB_URL`: `https://onyx.testnets.gno.land`
+   - `NEXT_PUBLIC_SITE_URL`: your Vercel URL
+3. Deploy.
+
 ## License
 
 Apache-2.0

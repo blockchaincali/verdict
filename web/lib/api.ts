@@ -1,0 +1,16 @@
+// Browser-side fetchers that go through our /api/q route.
+import type { LeaderRow, Market, UserRecord } from "./types";
+
+async function get<T>(qs: string): Promise<T> {
+  const r = await fetch(`/api/q?${qs}`, { cache: "no-store" });
+  const body = await r.json();
+  if (!r.ok) throw new Error(body?.error || `HTTP ${r.status}`);
+  return body as T;
+}
+
+export const api = {
+  markets: (offset = 0, limit = 50) => get<Market[]>(`fn=markets&offset=${offset}&limit=${limit}`),
+  market: (id: number) => get<Market | null>(`fn=market&id=${id}`),
+  user: (addr: string) => get<UserRecord>(`fn=user&addr=${encodeURIComponent(addr)}`),
+  leaderboard: (limit = 50) => get<LeaderRow[]>(`fn=leaderboard&limit=${limit}`),
+};
