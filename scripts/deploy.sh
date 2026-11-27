@@ -20,7 +20,7 @@ deploy() {
     -pkgdir "$dir" \
     -pkgpath "$path" \
     -gas-fee 1000000ugnot \
-    -gas-wanted 50000000 \
+    -gas-wanted 100000000 \
     -max-deposit 20000000ugnot \
     -broadcast \
     -chainid "$CHAINID" \
