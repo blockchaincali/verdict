@@ -34,7 +34,8 @@ export default function Leaderboard() {
     <div className="board">
       <h1>Leaderboard</h1>
       <p className="muted">
-        Ranked by profit on settled markets. GNOT in markets that are still open shows as at stake, not as a loss.
+        Ranked by profit on settled markets, then by correct calls. GNOT in markets that are still open shows as at
+        stake, not as a loss.
       </p>
       {err && <ErrorBox msg={`Couldn't load the leaderboard: ${err}`} />}
       {!rows && !err && <Spinner />}

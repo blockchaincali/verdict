@@ -147,7 +147,8 @@ export async function getLeaderboardSettled(limit = 50): Promise<LeaderEntry[]> 
         settled++;
         const pay = payoutFor(m, p.yes, p.no);
         profit += pay - stake;
-        if (m.outcome !== "void" && pay > stake) wins++;
+        // a win = a correct call (a stake on the winning side), even if a one-sided pool paid back only the stake
+        if ((m.outcome === "yes" && p.yes > 0) || (m.outcome === "no" && p.no > 0)) wins++;
       }
     }
     out.push({ address: rows[i].address, profit, atStake, bets: rows[i].bets, wins, settled });
