@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	pm "gno.land/p/verdictns/parimutuel"
+	pm "gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel"
 )
 
 // MarketsJSON returns up to limit markets as a JSON array, newest first,

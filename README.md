@@ -26,7 +26,7 @@ The GovDAO kind only works on Gno. A Gno realm can read another realm's state di
 - If nobody backed the winning side, or the market is voided, everyone gets a **full refund**.
 - Winners press **Claim** on the market page.
 
-The math lives in a separate reusable package, **`gno.land/p/verdictns/parimutuel`**. It is coin-agnostic and only keeps the ledger. Any realm can import it for its own pools, such as tournament brackets, office pools or "will it ship by Friday" bets. It uses 128-bit intermediate math, so large pools can't overflow.
+The math lives in a separate reusable package, **`gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel`**. It is coin-agnostic and only keeps the ledger. Any realm can import it for its own pools, such as tournament brackets, office pools or "will it ship by Friday" bets. It uses 128-bit intermediate math, so large pools can't overflow.
 
 ## Using it (gnoweb)
 
@@ -34,11 +34,11 @@ The realm renders a full UI in gnoweb, so no separate frontend is needed:
 
 | Path | What you see |
 |---|---|
-| `/r/verdictns/verdict` | Open markets with odds, recently resolved markets, total volume |
-| `/r/verdictns/verdict:m/<id>` | Odds bar, pool sizes, payout multipliers, one-click bet buttons (1 / 10 / 100 GNOT), positions |
-| `/r/verdictns/verdict:leaderboard` | Top forecasters by realized profit |
-| `/r/verdictns/verdict:u/<address>` | Your positions and anything you can claim |
-| `/r/verdictns/verdict:new` | Open a market |
+| `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict` | Open markets with odds, recently resolved markets, total volume |
+| `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:m/<id>` | Odds bar, pool sizes, payout multipliers, one-click bet buttons (1 / 10 / 100 GNOT), positions |
+| `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:leaderboard` | Top forecasters by realized profit |
+| `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:u/<address>` | Your positions and anything you can claim |
+| `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:new` | Open a market |
 
 ### Functions
 
@@ -72,14 +72,14 @@ Requires the Gno toolchain (Linux, macOS or WSL).
 git clone https://github.com/gnolang/gno && cd gno && make install
 
 # put the code where the toolchain can resolve imports
-cp -r /path/to/verdict/gno.land/p/verdictns examples/gno.land/p/
-cp -r /path/to/verdict/gno.land/r/verdictns examples/gno.land/r/
+cp -r /path/to/verdict/gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh examples/gno.land/p/
+cp -r /path/to/verdict/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh examples/gno.land/r/
 
-gno test ./examples/gno.land/p/verdictns/parimutuel/ -v
-gno test ./examples/gno.land/r/verdictns/verdict/ -v
+gno test ./examples/gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel/ -v
+gno test ./examples/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict/ -v
 
 # local chain + gnoweb with hot reload
-gnodev ./examples/gno.land/p/verdictns/parimutuel ./examples/gno.land/r/verdictns/verdict
+gnodev ./examples/gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel ./examples/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict
 ```
 
 ## Deploy (testnet)
@@ -87,7 +87,7 @@ gnodev ./examples/gno.land/p/verdictns/parimutuel ./examples/gno.land/r/verdictn
 ```bash
 gnokey add verdict                    # note the g1... address
 # fund it from https://faucet.gno.land
-./scripts/setns.sh g1YOURADDRESS      # rewrites "verdictns" to your namespace
+./scripts/setns.sh g1YOURADDRESS      # rewrites "g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh" to your namespace
 KEY=verdict NS=g1YOURADDRESS CHAINID=onyx-1 REMOTE=https://rpc.onyx.testnets.gno.land:443 ./scripts/deploy.sh
 ```
 

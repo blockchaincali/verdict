@@ -1,5 +1,5 @@
 export const REALM_PATH =
-  process.env.NEXT_PUBLIC_REALM_PATH || "gno.land/r/verdictns/verdict";
+  process.env.NEXT_PUBLIC_REALM_PATH || "gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict";
 export const CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN_ID || "onyx-1";
 export const CHAIN_NAME = process.env.NEXT_PUBLIC_CHAIN_NAME || "Gno.land Onyx";
 export const RPC_URL =

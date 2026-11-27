@@ -12,7 +12,7 @@
 //     If the creator does not resolve in time, anyone can void the market and
 //     every bettor is refunded in full.
 //
-// Betting is pari-mutuel (see gno.land/p/verdictns/parimutuel): winners split
+// Betting is pari-mutuel (see gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel): winners split
 // the losing side pro rata. A small fee (default 1%) is taken only when a
 // market has both winners and losers.
 package verdict
@@ -27,7 +27,7 @@ import (
 
 	"gno.land/p/nt/avl/v0"
 	"gno.land/p/nt/ufmt/v0"
-	pm "gno.land/p/verdictns/parimutuel"
+	pm "gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel"
 )
 
 const (

@@ -18,7 +18,7 @@ var (
 )
 
 func fund() {
-	pkgAddr := chain.PackageAddress("gno.land/r/verdictns/verdict")
+	pkgAddr := chain.PackageAddress("gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict")
 	testing.IssueCoins(pkgAddr, chain.Coins{{"ugnot", 10_000_000_000}})
 }
 

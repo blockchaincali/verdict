@@ -8,7 +8,7 @@ import (
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/ufmt/v0"
-	pm "gno.land/p/verdictns/parimutuel"
+	pm "gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel"
 )
 
 const pageSize = 20
@@ -101,7 +101,7 @@ func renderHome() string {
 	sb.WriteString("2. Everyone on the winning side splits the whole pool, in proportion to their stake.\n")
 	sb.WriteString(ufmt.Sprintf("3. A %s fee is taken only when there are winners and losers. If nobody bet on the winning side, or a market is voided, everyone gets a full refund.\n", fmtPct(feeBps)))
 	sb.WriteString("4. After the result, press **Claim** on the market page.\n\n")
-	sb.WriteString("Payout math lives in a reusable package: [p/verdictns/parimutuel](/p/verdictns/parimutuel).\n")
+	sb.WriteString("Payout math lives in a reusable package: [p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel](/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel).\n")
 	return sb.String()
 }
 
@@ -184,7 +184,7 @@ func renderMarket(id int) string {
 		sb.WriteString("\n")
 	}
 
-	sb.WriteString("---\n\nShare: `" + "gno.land/r/verdictns/verdict:m/" + sid + "` · [All markets](" + realmLink("") + ")\n")
+	sb.WriteString("---\n\nShare: `" + "gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:m/" + sid + "` · [All markets](" + realmLink("") + ")\n")
 	return sb.String()
 }
 
@@ -273,9 +273,9 @@ func betLink(id, side string, gnot int64) string {
 
 func realmLink(sub string) string {
 	if sub == "" {
-		return "/r/verdictns/verdict"
+		return "/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict"
 	}
-	return "/r/verdictns/verdict:" + sub
+	return "/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:" + sub
 }
 
 // fmtGNOT formats ugnot as GNOT with two decimals.
