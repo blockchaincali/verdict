@@ -16,9 +16,9 @@ export function OddsBar({ yesBps, big = false }: { yesBps: number; big?: boolean
 
 export function StatusPill({ m }: { m: Market }) {
   if (m.outcome !== "pending") {
-    return <span className={`pill ${m.outcome}`}>{m.outcome.toUpperCase()}</span>;
+    return <span className={`pill ${m.outcome}`}>{m.outcome === "void" ? "Refunded" : `Resolved ${m.outcome}`}</span>;
   }
-  if (m.kind === "govdao") return <span className="pill live">Live · until vote ends</span>;
+  if (m.kind === "govdao") return <span className="pill live">Open until the vote ends</span>;
   const left = timeLeft(m.closeAt);
   return <span className={`pill ${left === "closed" ? "closed" : "live"}`}>{left === "closed" ? "Awaiting result" : left}</span>;
 }
@@ -28,16 +28,14 @@ export function MarketCard({ m }: { m: Market }) {
   return (
     <Link href={`/m/${m.id}`} className="card market-card">
       <div className="card-top">
-        <span className={`tag ${m.kind}`}>{m.kind === "govdao" ? "GovDAO" : "Community"}</span>
+        <span className={`tag ${m.kind}`}>{m.kind === "govdao" ? `GovDAO #${m.proposalId}` : "Community"}</span>
         <StatusPill m={m} />
       </div>
       <h3>{m.question}</h3>
       <OddsBar yesBps={m.yesBps} />
       <div className="card-bottom">
         <span className="yes-txt">YES {pct(m.yesBps)}</span>
-        <span className="muted">
-          {gnot(total)} GNOT · {m.bettors} {m.bettors === 1 ? "bettor" : "bettors"}
-        </span>
+        <span className="muted">{gnot(total)} GNOT</span>
         <span className="no-txt">NO {pct(10000 - m.yesBps)}</span>
       </div>
     </Link>

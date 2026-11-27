@@ -6,8 +6,16 @@ import { api } from "@/lib/api";
 import type { Market } from "@/lib/types";
 import { gnot } from "@/lib/format";
 import { ErrorBox, MarketCard, Spinner } from "@/components/ui";
+import Typewriter from "@/components/Typewriter";
 
-type Tab = "open" | "govdao" | "resolved";
+type Tab = "open" | "closing" | "govdao" | "resolved";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "open", label: "Most GNOT" },
+  { id: "closing", label: "Closing soon" },
+  { id: "govdao", label: "GovDAO" },
+  { id: "resolved", label: "Resolved" },
+];
 
 export default function Home() {
   const [markets, setMarkets] = useState<Market[] | null>(null);
@@ -29,67 +37,88 @@ export default function Home() {
     };
   }, []);
 
-  const stats = useMemo(() => {
-    const ms = markets || [];
-    return {
-      volume: ms.reduce((s, m) => s + m.yes + m.no, 0),
-      open: ms.filter((m) => m.outcome === "pending").length,
-      count: ms.length,
-    };
-  }, [markets]);
+  const now = Date.now() / 1000;
+  const open = useMemo(() => (markets || []).filter((m) => m.outcome === "pending"), [markets]);
+  const inPlay = open.reduce((s, m) => s + m.yes + m.no, 0);
 
-  const shown = (markets || []).filter((m) =>
-    tab === "open" ? m.outcome === "pending" : tab === "govdao" ? m.kind === "govdao" : m.outcome !== "pending",
-  );
+  const shown = useMemo(() => {
+    const ms = markets || [];
+    switch (tab) {
+      case "open":
+        return [...open].sort((a, b) => b.yes + b.no - (a.yes + a.no));
+      case "closing":
+        return open
+          .filter((m) => m.kind === "community" && m.closeAt > now)
+          .sort((a, b) => a.closeAt - b.closeAt);
+      case "govdao":
+        return ms.filter((m) => m.kind === "govdao");
+      case "resolved":
+        return ms.filter((m) => m.outcome !== "pending");
+    }
+  }, [markets, open, tab, now]);
 
   return (
     <>
       <section className="hero">
-        <h1>
-          Put your GNOT where <br />
-          your opinion is.
-        </h1>
+        <Typewriter markets={markets} />
         <p className="lead">
-          Bet on GovDAO votes and community questions. Winners split the pool. GovDAO markets settle straight
-          from on-chain governance, with no oracle and no admin.
+          Bet GNOT on GovDAO votes and on questions the community cares about. Winners split the pool. GovDAO
+          markets settle themselves from the on-chain vote, so nobody can fix the result.
         </p>
         <div className="hero-cta">
-          <Link className="btn big" href="#markets">
-            Browse markets
-          </Link>
+          <a className="btn big" href="#markets">
+            See open markets
+          </a>
           <Link className="btn ghost big" href="/create">
             Open a market
           </Link>
         </div>
-        <div className="stats">
-          <div>
-            <b>{gnot(stats.volume)}</b>
-            <span>GNOT in play</span>
-          </div>
-          <div>
-            <b>{stats.open}</b>
-            <span>open markets</span>
-          </div>
-          <div>
-            <b>{stats.count}</b>
-            <span>markets total</span>
-          </div>
-        </div>
+        <p className="pulse-line">
+          {markets === null ? (
+            "Reading the chain…"
+          ) : open.length === 0 ? (
+            "No open markets yet. The first question is yours to ask."
+          ) : (
+            <>
+              <b>{gnot(inPlay)} GNOT</b> riding on <b>{open.length}</b> open {open.length === 1 ? "market" : "markets"}
+              {markets.length > open.length && <>, {markets.length - open.length} already settled</>}.
+            </>
+          )}
+        </p>
       </section>
 
-      <section id="markets">
-        <div className="tabs">
-          {(["open", "govdao", "resolved"] as Tab[]).map((t) => (
-            <button key={t} className={tab === t ? "active" : ""} onClick={() => setTab(t)}>
-              {t === "open" ? "Open" : t === "govdao" ? "GovDAO" : "Resolved"}
-            </button>
-          ))}
+      <section id="markets" className="markets">
+        <div className="section-head">
+          <h2>Markets</h2>
+          <div className="tabs" role="tablist">
+            {TABS.map((t) => (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={tab === t.id}
+                className={tab === t.id ? "active" : ""}
+                onClick={() => setTab(t.id)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
         </div>
-        {err && <ErrorBox msg={`Couldn't load markets: ${err}`} />}
+        {err && <ErrorBox msg={`Couldn't reach the chain: ${err}. Retrying every 15 seconds.`} />}
         {!markets && !err && <Spinner />}
         {markets && shown.length === 0 && (
           <div className="empty">
-            Nothing here yet. <Link href="/create">Open the first market →</Link>
+            {tab === "resolved" ? (
+              "Nothing has settled yet."
+            ) : tab === "govdao" ? (
+              <>
+                No GovDAO markets yet. Pick an open proposal and <Link href="/create">open the first one</Link>.
+              </>
+            ) : (
+              <>
+                No open markets. <Link href="/create">Ask the first question</Link>.
+              </>
+            )}
           </div>
         )}
         <div className="grid">
@@ -99,25 +128,28 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="how">
-        <h2>How it works</h2>
-        <div className="steps">
-          <div className="card">
-            <b>1 · Pick a side</b>
-            <p>Stake GNOT on YES or NO. The minimum is 0.1 GNOT.</p>
-          </div>
-          <div className="card">
-            <b>2 · Winners split the pool</b>
-            <p>Everyone on the winning side shares the whole pool in proportion to their stake.</p>
-          </div>
-          <div className="card">
-            <b>3 · Fair by design</b>
+      <section className="how" aria-labelledby="how-title">
+        <h2 id="how-title">How a bet plays out</h2>
+        <ol className="steps">
+          <li>
+            <b>Pick a side</b>
+            <p>Stake GNOT on yes or no, from 0.1 GNOT. The odds move as people bet.</p>
+          </li>
+          <li>
+            <b>Wait for the result</b>
             <p>
-              A 1% fee only when there are winners and losers. If no one backed the winning side, or a market is
-              voided, everyone is refunded in full.
+              GovDAO markets settle from the vote itself. Community markets are resolved by their creator, who
+              can&apos;t bet on them.
             </p>
-          </div>
-        </div>
+          </li>
+          <li>
+            <b>Claim your share</b>
+            <p>
+              The winning side splits the whole pool by stake, minus a 1% fee. If nobody backed the winner, or a
+              market is voided, everyone gets their GNOT back.
+            </p>
+          </li>
+        </ol>
       </section>
     </>
   );

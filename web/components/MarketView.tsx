@@ -123,7 +123,7 @@ export default function MarketView({ id }: { id: number }) {
         ← All markets
       </Link>
       <div className="card-top">
-        <span className={`tag ${m.kind}`}>{m.kind === "govdao" ? `GovDAO · Proposal #${m.proposalId}` : "Community"}</span>
+        <span className={`tag ${m.kind}`}>{m.kind === "govdao" ? `GovDAO proposal #${m.proposalId}` : "Community"}</span>
         <StatusPill m={m} />
       </div>
       <h1 className="q">{m.question}</h1>
@@ -136,14 +136,14 @@ export default function MarketView({ id }: { id: number }) {
               <span>YES</span>
               <b>{pct(m.yesBps)}</b>
               <small>
-                {gnot(m.yes)} GNOT · pays {mult(m.multYes)}
+                {gnot(m.yes)} GNOT staked, pays {mult(m.multYes)}
               </small>
             </div>
             <div className="side no">
               <span>NO</span>
               <b>{pct(10000 - m.yesBps)}</b>
               <small>
-                {gnot(m.no)} GNOT · pays {mult(m.multNo)}
+                {gnot(m.no)} GNOT staked, pays {mult(m.multNo)}
               </small>
             </div>
           </div>
@@ -187,7 +187,7 @@ export default function MarketView({ id }: { id: number }) {
             <>
               <h3>Result: {m.outcome.toUpperCase()}</h3>
               <p className="muted small">
-                {m.note} · {when(m.resolvedAt)}
+                {m.note}, {when(m.resolvedAt)}
               </p>
               {claimable ? (
                 <button className="btn big full" disabled={busy} onClick={() => run("Claim", "Claim", [String(m.id)])}>

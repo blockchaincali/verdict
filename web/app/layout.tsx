@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/instrument-sans";
 import "./globals.css";
-import { WalletButton, WalletProvider } from "@/components/Wallet";
-import { CHAIN_ID, SITE_URL, gnowebLink } from "@/lib/config";
+import { WalletProvider } from "@/components/Wallet";
+import Nav from "@/components/Nav";
+import Footer from "@/components/Footer";
+import { SITE_URL } from "@/lib/config";
+
+export const viewport = { themeColor: "#0F1530" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -22,34 +27,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <WalletProvider>
-          <header className="nav">
-            <div className="wrap nav-inner">
-              <Link href="/" className="logo">
-                <span className="logo-mark">⚖</span> Verdict
-              </Link>
-              <nav className="links">
-                <Link href="/">Markets</Link>
-                <Link href="/create">Create</Link>
-                <Link href="/leaderboard">Leaderboard</Link>
-              </nav>
-              <WalletButton />
-            </div>
-          </header>
-          <main className="wrap">{children}</main>
-          <footer className="wrap footer">
-            <span>
-              Runs fully on-chain on Gno.land ({CHAIN_ID}). This site is a window onto the{" "}
-              <a href={gnowebLink()} target="_blank" rel="noreferrer">
-                Verdict realm
-              </a>
-              .
-            </span>
-            <span>
-              <a href="https://github.com/blockchaincali/verdict" target="_blank" rel="noreferrer">
-                GitHub
-              </a>
-            </span>
-          </footer>
+          <a href="#main" className="skip">
+            Skip to content
+          </a>
+          <Nav />
+          <main id="main" className="wrap">
+            {children}
+          </main>
+          <Footer />
         </WalletProvider>
       </body>
     </html>

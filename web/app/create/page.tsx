@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { call } from "@/lib/adena";
 import { api } from "@/lib/api";
@@ -22,6 +22,14 @@ export default function Create() {
   const [hours, setHours] = useState("72");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) {
+      setMode("community");
+      setQuestion(q.slice(0, 200));
+    }
+  }, []);
 
   async function submit() {
     setErr(null);

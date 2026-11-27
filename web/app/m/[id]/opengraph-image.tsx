@@ -34,30 +34,30 @@ export default async function OG({ params }: { params: Promise<{ id: string }> }
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "#0b0d10",
-          color: "#f2f4f7",
+          background: "#0f1530",
+          color: "#ece7dc",
           padding: 64,
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, color: "#9aa4b2" }}>
-          <span style={{ display: "flex", color: "#f2f4f7", fontWeight: 700 }}>VERDICT</span>
-          <span style={{ display: "flex" }}>{kind === "govdao" ? "GovDAO market · settles on-chain" : "Community market"}</span>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, color: "#a3a8bf" }}>
+          <span style={{ display: "flex", color: "#ece7dc", fontWeight: 700 }}>VERDICT</span>
+          <span style={{ display: "flex" }}>{kind === "govdao" ? "GovDAO market, settles on-chain" : "Community market"}</span>
         </div>
         <div style={{ display: "flex", fontSize: question.length > 80 ? 52 : 64, fontWeight: 800, lineHeight: 1.15 }}>
           {question}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-          <div style={{ display: "flex", height: 28, borderRadius: 14, overflow: "hidden", background: "#2a2f37" }}>
-            <div style={{ width: `${yes}%`, background: "#22c55e" }} />
-            <div style={{ width: `${100 - yes}%`, background: "#ef4444" }} />
+          <div style={{ display: "flex", height: 28, borderRadius: 14, overflow: "hidden", background: "#1f2850" }}>
+            <div style={{ width: `${yes}%`, background: "#4fd1a1" }} />
+            <div style={{ width: `${100 - yes}%`, background: "#ff7b6e" }} />
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", fontSize: 40, fontWeight: 700 }}>
-            <span style={{ color: "#22c55e" }}>YES {yes}%</span>
-            <span style={{ color: "#9aa4b2", fontSize: 32 }}>
+            <span style={{ color: "#4fd1a1" }}>YES {yes}%</span>
+            <span style={{ color: "#a3a8bf", fontSize: 32 }}>
               {outcome === "pending" ? `${pool} GNOT in the pool` : `Resolved: ${outcome.toUpperCase()}`}
             </span>
-            <span style={{ color: "#ef4444" }}>NO {100 - yes}%</span>
+            <span style={{ color: "#ff7b6e" }}>NO {100 - yes}%</span>
           </div>
         </div>
       </div>
