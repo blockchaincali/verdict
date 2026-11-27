@@ -316,6 +316,12 @@ export default function MarketView({ id }: { id: number }) {
   );
 }
 
+// X turns "Gno.land" into a link and then shows that site's preview card instead
+// of ours. A one-dot leader (U+2024) looks like a period but is not linkified.
+function unlink(text: string) {
+  return text.replace(/(\w)\.(?=(land|app|io|com|org|xyz|dev|net)\b)/gi, "$1\u2024");
+}
+
 function tweetURL(text: string, url: string) {
-  return `https://x.com/intent/post?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`;
+  return `https://x.com/intent/post?text=${encodeURIComponent(unlink(text))}&url=${encodeURIComponent(url)}`;
 }

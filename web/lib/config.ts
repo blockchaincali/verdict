@@ -6,8 +6,7 @@ export const RPC_URL =
   process.env.NEXT_PUBLIC_RPC_URL || "https://rpc.onyx.testnets.gno.land:443";
 export const GNOWEB_URL =
   process.env.NEXT_PUBLIC_GNOWEB_URL || "https://onyx.testnets.gno.land";
-export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/+$/, "");
 
 /** gnoweb URL for a path inside the realm, e.g. "m/3". */
 export function gnowebLink(sub = ""): string {

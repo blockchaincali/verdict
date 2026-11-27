@@ -46,10 +46,9 @@ export default function Typewriter({ markets }: { markets: Market[] | null }) {
   const linesRef = useRef(lines);
   linesRef.current = lines;
 
-  // Static headline when motion is reduced, and on phones: a fixed headline reads
-  // better on a small screen and keeps the main thread free for taps.
+  // Static headline only when the visitor asked for reduced motion.
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce), (max-width: 680px)");
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     setReduced(mq.matches);
     const on = () => setReduced(mq.matches);
     mq.addEventListener("change", on);

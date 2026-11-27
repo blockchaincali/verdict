@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { ogFonts } from "@/lib/ogfont";
 import { getMarket } from "@/lib/chain";
 import { gnot } from "@/lib/format";
 
@@ -37,11 +38,18 @@ export default async function OG({ params }: { params: Promise<{ id: string }> }
           background: "#0f1530",
           color: "#ece7dc",
           padding: 64,
-          fontFamily: "sans-serif",
+          fontFamily: "Bricolage",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, color: "#a3a8bf" }}>
-          <span style={{ display: "flex", color: "#ece7dc", fontWeight: 700 }}>VERDICT</span>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 30, color: "#a3a8bf" }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 14, color: "#ece7dc", fontWeight: 800, fontSize: 40 }}>
+            <svg viewBox="0 0 32 32" width="52" height="52">
+              <path d="M5 6 L16 25" stroke="#4fd1a1" strokeWidth="5" strokeLinecap="round" />
+              <path d="M27 6 L16 25" stroke="#ff7b6e" strokeWidth="5" strokeLinecap="round" />
+              <circle cx="16" cy="25" r="3.6" fill="#d4af5f" />
+            </svg>
+            Verdict
+          </span>
           <span style={{ display: "flex" }}>{kind === "govdao" ? "GovDAO market, settles on-chain" : "Community market"}</span>
         </div>
         <div style={{ display: "flex", fontSize: question.length > 80 ? 52 : 64, fontWeight: 800, lineHeight: 1.15 }}>
@@ -62,6 +70,6 @@ export default async function OG({ params }: { params: Promise<{ id: string }> }
         </div>
       </div>
     ),
-    size,
+    { ...size, fonts: await ogFonts() },
   );
 }

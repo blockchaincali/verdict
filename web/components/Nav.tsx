@@ -47,6 +47,7 @@ export default function Nav() {
   const isActive = (href: string) => (href === "/" ? path === "/" || path.startsWith("/m/") : path.startsWith(href));
 
   return (
+    <>
     <header className={`nav ${open ? "is-open" : ""}`}>
       <div className="wrap nav-inner">
         <Logo />
@@ -78,6 +79,7 @@ export default function Nav() {
           </button>
         </div>
       </div>
+    </header>
 
       <div id="mobile-menu" className="sheet" hidden={!open}>
         <nav className="wrap sheet-links" aria-label="Mobile">
@@ -95,6 +97,6 @@ export default function Nav() {
           </span>
         </div>
       </div>
-    </header>
+    </>
   );
 }
