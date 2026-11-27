@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
 import { call } from "@/lib/adena";
@@ -15,7 +15,8 @@ const QUICK = [1, 10, 100];
 export default function MarketView({ id }: { id: number }) {
   const { address, connect } = useWallet();
   const [m, setM] = useState<Market | null | undefined>(undefined);
-  const [pos, setPos] = useState<Position | null>(null);
+  // undefined = still loading this wallet's position, null = no position
+  const [pos, setPos] = useState<Position | null | undefined>(undefined);
   const [err, setErr] = useState<string | null>(null);
   const [side, setSide] = useState<"yes" | "no">("yes");
   const [amount, setAmount] = useState("10");
@@ -29,6 +30,7 @@ export default function MarketView({ id }: { id: number }) {
       setErr(null);
       if (address && mk) {
         const u = await api.user(address);
+        if (loadedFor.current !== address) return; // wallet switched mid-request
         setPos(u.positions.find((p) => p.id === id) || null);
       } else {
         setPos(null);
@@ -37,6 +39,13 @@ export default function MarketView({ id }: { id: number }) {
       setErr((e as Error).message);
     }
   }, [id, address]);
+
+  // switching wallets: forget the old wallet's position until the new one loads
+  const loadedFor = useRef<string | null>(address);
+  useEffect(() => {
+    loadedFor.current = address;
+    setPos(undefined);
+  }, [address]);
 
   useEffect(() => {
     load();
@@ -195,6 +204,8 @@ export default function MarketView({ id }: { id: number }) {
                 </button>
               ) : pos?.claimed ? (
                 <p>✅ You&apos;ve claimed this market.</p>
+              ) : address && pos === undefined ? (
+                <p className="muted">Checking your payout…</p>
               ) : address ? (
                 <p className="muted">Nothing to claim on this market.</p>
               ) : (
