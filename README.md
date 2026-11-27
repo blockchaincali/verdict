@@ -2,6 +2,11 @@
 
 **Put your GNOT where your opinion is.**
 
+- **Web app:** [verdictt.vercel.app](https://verdictt.vercel.app)
+- **Live realm (Onyx testnet):** [gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict)
+- **Payout package:** [gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel](https://onyx.testnets.gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel)
+- **Demo video:** coming soon
+
 Verdict is a prediction market on Gno.land. You bet GNOT on yes/no questions. Everyone on the winning side splits the pool.
 
 Gno.land has more than 3.2 million GNOT holders and very few places to use the token. Verdict gives them one that is simple and social.
