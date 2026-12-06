@@ -1,5 +1,7 @@
 # Verdict
 
+![Verdict: put your GNOT where your opinion is. Prediction markets on Gno.land](docs/cover.png)
+
 **Put your GNOT where your opinion is.**
 
 - **Web app:** [verdictt.vercel.app](https://verdictt.vercel.app)
@@ -11,7 +13,14 @@ Verdict is a prediction market on Gno.land. You bet GNOT on yes/no questions. Ev
 
 Gno.land's mainnet went live with 3.26 million genesis accounts and very few apps to use GNOT in. Verdict gives holders one that is simple and social.
 
-![Opening a market, betting from three wallets, and sharing to X](docs/bet-flow.gif)
+### Open a market in seconds
+![Opening a market: a GovDAO proposal or any yes/no question](docs/create-market.gif)
+
+### Bet from any wallet, share the odds
+![Three wallets bet on a market, and the market is shared to X](docs/bet-flow.gif)
+
+### Resolve and claim
+![The creator resolves the market and winners claim their GNOT](docs/resolve-claim.gif)
 
 ## Try it in two minutes
 
@@ -24,6 +33,8 @@ No wallet? Every market, pool and result is readable without one, on the web app
 ![How Verdict works: the web app and bots talk to the realm, which reads r/gov/dao and imports the parimutuel package](docs/how-it-works.png)
 
 ## What makes it Gno-native
+
+![GovDAO markets settle themselves from the on-chain vote](docs/govdao.png)
 
 - **The vote is the oracle.** A realm can read another realm, so GovDAO markets settle from `r/gov/dao` itself. No oracle, no admin.
 - **No website required.** The realm renders its full UI through `Render()`, so Verdict works in gnoweb on its own.
@@ -57,6 +68,8 @@ No wallet? Every market, pool and result is readable without one, on the web app
 The GovDAO kind only works on Gno. A Gno realm can read another realm's state directly, so the proposal's own on-chain result is the oracle.
 
 ## How payouts work (pari-mutuel)
+
+![Worked payout example: 40 GNOT pool, 1% fee, winners split 39.6 GNOT by stake](docs/payout.png)
 
 - Stakes on YES and NO go into one pool.
 - If YES wins, each YES bettor gets `stake / total YES × (pool − fee)`. The same applies to NO.
@@ -97,6 +110,8 @@ Read-only helpers for bots and other realms: `MarketCount`, `GetOdds`, `GetOutco
 Events: `MarketCreated`, `BetPlaced`, `MarketResolved`, `Claimed`.
 
 ## Security notes
+
+![Why nobody can rig it: four guarantees enforced by the contract](docs/trust.png)
 
 - **Payments.** Every state-changing call requires a direct user call (`IsUserCall`). This means `OriginSend` always describes coins that really reached the realm. It is the same rule `r/demo/defi/atomicswap` uses.
 - **GovDAO status parsing.** GovDAO doesn't export proposal status, so Verdict parses the status block that `r/gov/dao` renders. Proposal descriptions are author-controlled, so Verdict trusts only the **last** `### Stats` block, and only if the voting-list link follows it. A fake block pasted into a description can't settle a market (there is a test for this). If GovDAO ever changes its page format, parsing returns `UNKNOWN`. Bets and settlement then stop, and `VoidExpired` refunds everyone after the deadline. Funds can't be locked.
