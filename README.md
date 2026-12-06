@@ -9,7 +9,40 @@
 
 Verdict is a prediction market on Gno.land. You bet GNOT on yes/no questions. Everyone on the winning side splits the pool.
 
-Gno.land has more than 3.2 million GNOT holders and very few places to use the token. Verdict gives them one that is simple and social.
+Gno.land's mainnet went live with 3.26 million genesis accounts and very few apps to use GNOT in. Verdict gives holders one that is simple and social.
+
+![Opening a market, betting from three wallets, and sharing to X](docs/bet-flow.gif)
+
+## Try it in two minutes
+
+1. Install the [Adena wallet](https://adena.app) and switch it to the Onyx testnet (`onyx-1`).
+2. Get free test GNOT from the [faucet](https://faucet.gno.land).
+3. Open [verdictt.vercel.app](https://verdictt.vercel.app), pick a market, choose YES or NO and approve in Adena.
+
+No wallet? Every market, pool and result is readable without one, on the web app or straight from the [realm in gnoweb](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict).
+
+![How Verdict works: the web app and bots talk to the realm, which reads r/gov/dao and imports the parimutuel package](docs/how-it-works.png)
+
+## What makes it Gno-native
+
+- **The vote is the oracle.** A realm can read another realm, so GovDAO markets settle from `r/gov/dao` itself. No oracle, no admin.
+- **No website required.** The realm renders its full UI through `Render()`, so Verdict works in gnoweb on its own.
+
+  ![The Verdict realm rendering its own UI in gnoweb](docs/gnoweb.jpg)
+- **A package other builders can import.** `p/.../parimutuel` keeps pool accounting coin-agnostic, for brackets, office pools or other markets.
+- **Tested.** 17 tests across the realm and the package, including one that proves a fake status pasted into a proposal can't settle a market.
+
+![The contract refuses to let a market's creator bet on it](docs/market.jpg)
+
+## Submission checklist (Gnome Tavern)
+
+| Requirement | Where |
+|---|---|
+| Live deployment on the Gno.land testnet | [Realm on Onyx](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict) and [package](https://onyx.testnets.gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel) |
+| Public code repository | This repo (Apache-2.0) |
+| Genuine Gno component | One realm and one reusable package, both in `gno.land/` |
+| README | This file |
+| Demo video | [youtu.be/vUj7GicC3Mo](https://youtu.be/vUj7GicC3Mo) |
 
 ## Two kinds of markets
 

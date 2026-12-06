@@ -8,6 +8,9 @@ import { gnot } from "@/lib/format";
 import { ErrorBox, MarketCard, Spinner } from "@/components/ui";
 import Typewriter from "@/components/Typewriter";
 import Suggestions from "@/components/Suggestions";
+import { CHAIN_ID, GNOWEB_URL, REALM_PATH, gnowebLink } from "@/lib/config";
+
+const PKG_PATH = REALM_PATH.replace(/^gno\.land\/r\//, "/p/").replace(/\/verdict$/, "/parimutuel");
 
 type Tab = "open" | "closing" | "govdao" | "resolved";
 
@@ -61,6 +64,7 @@ export default function Home() {
   return (
     <>
       <section className="hero">
+        <p className="eyebrow">Prediction markets on Gno.land, settled on-chain</p>
         <Typewriter markets={markets} />
         <p className="lead">
           Bet GNOT on GovDAO votes and on questions the community cares about. Winners split the pool. GovDAO
@@ -89,6 +93,17 @@ export default function Home() {
               {markets.length > open.length && <>, {markets.length - open.length} already settled</>}.
             </>
           )}
+        </p>
+        <p className="proof">
+          <a href={gnowebLink()} target="_blank" rel="noreferrer">
+            Live realm on {CHAIN_ID}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href="https://github.com/blockchaincali/verdict" target="_blank" rel="noreferrer">
+            Open source, 17 tests
+          </a>
+          <span aria-hidden="true">·</span>
+          <span>Works in gnoweb with no website</span>
         </p>
       </section>
 
@@ -157,6 +172,93 @@ export default function Home() {
             </p>
           </li>
         </ol>
+      </section>
+
+      <section className="trust" aria-labelledby="trust-title">
+        <h2 id="trust-title">Why nobody can rig it</h2>
+        <div className="trust-grid">
+          <div>
+            <b>The vote is the oracle</b>
+            <p>
+              GovDAO markets read the result straight from <code>r/gov/dao</code> on-chain. No admin, no oracle. A
+              fake result pasted into a proposal can&apos;t settle a market.
+            </p>
+          </div>
+          <div>
+            <b>Creators can&apos;t bet</b>
+            <p>Whoever opens a community market resolves it, so the contract won&apos;t let them take a side.</p>
+          </div>
+          <div>
+            <b>Money never gets stuck</b>
+            <p>
+              If a community market isn&apos;t resolved within 7 days of closing, anyone can void it and everyone is
+              refunded.
+            </p>
+          </div>
+          <div>
+            <b>Verdict never holds your GNOT</b>
+            <p>Every bet and payout lives in the realm. This site only reads the chain and asks Adena to sign.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="start" aria-labelledby="start-title">
+        <div className="section-head plain">
+          <h2 id="start-title">Start in a minute</h2>
+          <p className="muted small">Just looking? Every market and result is readable without a wallet.</p>
+        </div>
+        <ol className="start-steps">
+          <li>
+            <b>Install Adena</b>
+            <p>
+              The Gno.land wallet, as a browser extension. <a href="https://adena.app" target="_blank" rel="noreferrer">adena.app</a>
+            </p>
+          </li>
+          <li>
+            <b>Get test GNOT</b>
+            <p>
+              Free from the faucet. Pick the {CHAIN_ID} network.{" "}
+              <a href="https://faucet.gno.land" target="_blank" rel="noreferrer">faucet.gno.land</a>
+            </p>
+          </li>
+          <li>
+            <b>Pick a side</b>
+            <p>
+              Choose a market, tap YES or NO and approve in Adena. <a href="#markets">See open markets</a>
+            </p>
+          </li>
+        </ol>
+      </section>
+
+      <section className="built" aria-labelledby="built-title">
+        <h2 id="built-title">Built on Gno</h2>
+        <div className="built-grid">
+          <a className="card built-card" href={gnowebLink()} target="_blank" rel="noreferrer">
+            <span className="tag">Realm</span>
+            <b>r/…/verdict</b>
+            <p>Markets, bets, payouts and the leaderboard, all on-chain. Its own UI through Render(), so it runs in gnoweb.</p>
+          </a>
+          <a className="card built-card" href={`${GNOWEB_URL}${PKG_PATH}`} target="_blank" rel="noreferrer">
+            <span className="tag">Package</span>
+            <b>p/…/parimutuel</b>
+            <p>Reusable pool math with 128-bit intermediates. Any realm can import it for brackets or office pools.</p>
+          </a>
+          <a className="card built-card" href={gnowebLink()} target="_blank" rel="noreferrer">
+            <span className="tag">Cross-realm</span>
+            <b>Reads r/gov/dao</b>
+            <p>GovDAO markets settle from the proposal&apos;s own on-chain status. Only possible because realms can read realms.</p>
+          </a>
+          <a
+            className="card built-card"
+            href="https://github.com/blockchaincali/verdict#readme"
+            target="_blank"
+            rel="noreferrer"
+          >
+            <span className="tag">For builders</span>
+            <b>JSON read API</b>
+            <p>MarketsJSON, MarketJSON, UserJSON and LeaderboardJSON for bots and other frontends, via qeval.</p>
+          </a>
+        </div>
       </section>
     </>
   );
