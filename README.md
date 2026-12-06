@@ -30,7 +30,7 @@ Gno.land's mainnet went live with 3.26 million genesis accounts and very few app
 
 No wallet? Every market, pool and result is readable without one, on the web app or straight from the [realm in gnoweb](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict).
 
-![How Verdict works: the web app and bots talk to the realm, which reads r/gov/dao and imports the parimutuel package](docs/how-it-works.png)
+![How Verdict works: the web app and bots talk to the realm, which reads r/gov/dao and imports the parimutuel package](docs/how-it-works.gif)
 
 ## What makes it Gno-native
 
