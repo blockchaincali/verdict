@@ -1,6 +1,6 @@
 # Verdict
 
-![Verdict: put your GNOT where your opinion is. Prediction markets on Gno.land](docs/cover.png)
+![Verdict: put your GNOT where your opinion is. Prediction markets on Gno.land](docs/cover.gif)
 
 **Put your GNOT where your opinion is.**
 
