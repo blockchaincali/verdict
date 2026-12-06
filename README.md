@@ -39,7 +39,7 @@ No wallet? Every market, pool and result is readable without one, on the web app
 - **The vote is the oracle.** A realm can read another realm, so GovDAO markets settle from `r/gov/dao` itself. No oracle, no admin.
 - **No website required.** The realm renders its full UI through `Render()`, so Verdict works in gnoweb on its own.
 
-  ![The Verdict realm rendering its own UI in gnoweb](docs/gnoweb.jpg)
+  ![The Verdict realm in gnoweb: markets, a market page with positions, and its on-chain source](docs/gnoweb.gif)
 - **A package other builders can import.** `p/.../parimutuel` keeps pool accounting coin-agnostic, for brackets, office pools or other markets.
 - **Tested.** 17 tests across the realm and the package, including one that proves a fake status pasted into a proposal can't settle a market.
 
