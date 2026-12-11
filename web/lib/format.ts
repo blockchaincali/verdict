@@ -20,6 +20,11 @@ export function short(addr: string): string {
   return addr.length > 14 ? `${addr.slice(0, 8)}…${addr.slice(-4)}` : addr;
 }
 
+/** "@name" for registered gno.land users, a short address otherwise. */
+export function who(addr: string, name?: string): string {
+  return name ? `@${name}` : short(addr);
+}
+
 export function when(unix: number): string {
   if (!unix) return "";
   return new Date(unix * 1000).toLocaleString("en-US", {

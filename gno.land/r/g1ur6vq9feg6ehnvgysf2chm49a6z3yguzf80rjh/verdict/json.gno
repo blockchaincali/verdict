@@ -3,6 +3,7 @@ package verdict
 import (
 	"strconv"
 	"strings"
+	"time"
 
 	pm "gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel"
 )
@@ -50,11 +51,12 @@ func MarketJSON(id int) string {
 // UserJSON returns addr's record and positions as JSON.
 func UserJSON(addr address) string {
 	var sb strings.Builder
-	sb.WriteString(`{"address":` + jsonStr(addr.String()))
+	sb.WriteString(`{"address":` + jsonStr(addr.String()) + `,"name":` + jsonStr(username(addr)))
 	if v := stats.Get(addr.String()); v != nil {
 		s := v.(*Stats)
 		sb.WriteString(`,"wagered":` + i64(s.Wagered) + `,"returned":` + i64(s.Returned) +
-			`,"profit":` + i64(s.Profit()) + `,"bets":` + strconv.Itoa(s.Bets) + `,"wins":` + strconv.Itoa(s.Wins))
+			`,"profit":` + i64(s.Profit()) + `,"bets":` + strconv.Itoa(s.Bets) + `,"wins":` + strconv.Itoa(s.Wins) +
+			`,"creatorEarned":` + i64(s.CreatorEarned))
 	}
 	sb.WriteString(`,"positions":[`)
 	n := 0
@@ -87,7 +89,9 @@ func LeaderboardJSON(limit int) string {
 	}
 	list := []lbEntry{}
 	stats.Iterate("", "", func(k string, v any) bool {
-		list = append(list, lbEntry{k, v.(*Stats)})
+		if st := v.(*Stats); st.Bets > 0 {
+			list = append(list, lbEntry{k, st})
+		}
 		return false
 	})
 	for i := 1; i < len(list); i++ {
@@ -104,8 +108,41 @@ func LeaderboardJSON(limit int) string {
 		if i > 0 {
 			sb.WriteString(",")
 		}
-		sb.WriteString(`{"address":` + jsonStr(e.who) + `,"profit":` + i64(e.s.Profit()) +
+		sb.WriteString(`{"address":` + jsonStr(e.who) + `,"name":` + jsonStr(username(address(e.who))) + `,"creatorEarned":` + i64(e.s.CreatorEarned) + `,"profit":` + i64(e.s.Profit()) +
 			`,"wagered":` + i64(e.s.Wagered) + `,"bets":` + strconv.Itoa(e.s.Bets) + `,"wins":` + strconv.Itoa(e.s.Wins) + `}`)
+	}
+	sb.WriteString("]")
+	return sb.String()
+}
+
+// CreatorsJSON returns market creators ranked by the fee share they earned.
+func CreatorsJSON(limit int) string {
+	if limit <= 0 || limit > 100 {
+		limit = 100
+	}
+	list := []lbEntry{}
+	stats.Iterate("", "", func(k string, v any) bool {
+		if st := v.(*Stats); st.CreatorEarned > 0 {
+			list = append(list, lbEntry{k, st})
+		}
+		return false
+	})
+	for i := 1; i < len(list); i++ {
+		for j := i; j > 0 && list[j].s.CreatorEarned > list[j-1].s.CreatorEarned; j-- {
+			list[j], list[j-1] = list[j-1], list[j]
+		}
+	}
+	var sb strings.Builder
+	sb.WriteString("[")
+	for i, e := range list {
+		if i >= limit {
+			break
+		}
+		if i > 0 {
+			sb.WriteString(",")
+		}
+		sb.WriteString(`{"address":` + jsonStr(e.who) + `,"name":` + jsonStr(username(address(e.who))) +
+			`,"creatorEarned":` + i64(e.s.CreatorEarned) + `}`)
 	}
 	sb.WriteString("]")
 	return sb.String()
@@ -121,6 +158,14 @@ func writeMarket(sb *strings.Builder, m *Market) {
 		`,"kind":` + jsonStr(kind) +
 		`,"question":` + jsonStr(m.Question) +
 		`,"creator":` + jsonStr(m.Creator.String()) +
+		`,"creatorName":` + jsonStr(username(m.Creator)) +
+		`,"status":` + jsonStr(m.Status()) +
+		`,"bond":` + i64(m.Bond) +
+		`,"proposed":` + jsonStr(proposedStr(m)) +
+		`,"challengeEnds":` + timeOrZero(m.ChallengeEnds) +
+		`,"disputer":` + jsonStr(m.Disputer.String()) +
+		`,"ruleBy":` + timeOrZero(m.RuleBy) +
+		`,"paused":` + strconv.FormatBool(m.Paused) +
 		`,"proposalId":` + i64(m.ProposalID) +
 		`,"createdAt":` + i64(m.CreatedAt.Unix()) +
 		`,"closeAt":` + unixOrZero(m) +
@@ -152,6 +197,27 @@ func resolvedAt(m *Market) string {
 }
 
 func i64(n int64) string { return strconv.FormatInt(n, 10) }
+
+func timeOrZero(t time.Time) string {
+	if t.IsZero() {
+		return "0"
+	}
+	return i64(t.Unix())
+}
+
+func proposedStr(m *Market) string {
+	if m.Proposed == pm.Pending {
+		return ""
+	}
+	return m.Proposed.String()
+}
+
+// ConfigJSON returns the live settings the web app needs.
+func ConfigJSON() string {
+	return `{"creatorBond":` + i64(creatorBond) + `,"maxBet":` + i64(maxBet) + `,"minBet":` + i64(MinBet) +
+		`,"feeBps":` + i64(feeBps) + `,"creatorShareBps":` + i64(CreatorShareBps) +
+		`,"challengeWindow":` + i64(int64(ChallengeWindow/time.Second)) + `,"admin":` + jsonStr(admin.String()) + `}`
+}
 
 // jsonStr encodes s as a JSON string. Non-ASCII runes are escaped as \uXXXX
 // so the output is plain ASCII and safe everywhere.

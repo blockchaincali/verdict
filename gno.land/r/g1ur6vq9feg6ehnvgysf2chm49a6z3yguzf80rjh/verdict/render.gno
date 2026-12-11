@@ -5,10 +5,10 @@ import (
 	"strings"
 	"time"
 
+	pm "gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel"
 	"gno.land/p/moul/md/v0"
 	"gno.land/p/moul/txlink/v0"
 	"gno.land/p/nt/ufmt/v0"
-	pm "gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel"
 )
 
 const pageSize = 20
@@ -100,7 +100,8 @@ func renderHome() string {
 	sb.WriteString("1. Pick a side and stake GNOT (minimum " + fmtGNOT(MinBet) + " GNOT).\n")
 	sb.WriteString("2. Everyone on the winning side splits the whole pool, in proportion to their stake.\n")
 	sb.WriteString(ufmt.Sprintf("3. A %s fee is taken only when there are winners and losers. If nobody bet on the winning side, or a market is voided, everyone gets a full refund.\n", fmtPct(feeBps)))
-	sb.WriteString("4. After the result, press **Claim** on the market page.\n\n")
+	sb.WriteString("4. Community results are proposed by the market creator and only become final after a 48-hour window in which anyone can dispute them.\n")
+	sb.WriteString("5. After the result, press **Claim** on the market page.\n\n")
 	sb.WriteString("Payout math lives in a reusable package: [p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel](/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel).\n")
 	return sb.String()
 }
@@ -117,7 +118,8 @@ func renderMarket(id int) string {
 	var sb strings.Builder
 	sb.WriteString("# " + md.EscapeText(m.Question) + "\n\n")
 
-	kind := "Community market · resolved by " + shortAddr(m.Creator)
+	kind := ufmt.Sprintf("Community market · created by [%s](%s) · %s GNOT creator bond · outcome final after a 48h challenge window",
+		shortAddr(m.Creator), realmLink("u/"+m.Creator.String()), fmtGNOT(m.Bond))
 	if m.Kind == KindGovDAO {
 		kind = ufmt.Sprintf("GovDAO market · settles automatically from [proposal #%d](/r/gov/dao:%d)", m.ProposalID, m.ProposalID)
 	}
@@ -130,17 +132,47 @@ func renderMarket(id int) string {
 	sb.WriteString(bar + "\n\n")
 	sb.WriteString(ufmt.Sprintf("**YES %s** · %s GNOT · pays %s  \n", fmtPct(yb), fmtGNOT(p.YesStake()), fmtMult(p.Multiplier(pm.Yes))))
 	sb.WriteString(ufmt.Sprintf("**NO %s** · %s GNOT · pays %s\n\n", fmtPct(10_000-yb), fmtGNOT(p.NoStake()), fmtMult(p.Multiplier(pm.No))))
-	sb.WriteString(ufmt.Sprintf("Pool: **%s GNOT** from %d bettors · fee %s\n\n", fmtGNOT(p.Total()), p.Bettors(), fmtPct(p.FeeBps())))
+	sb.WriteString(ufmt.Sprintf("Pool: **%s GNOT** from %d bettors · fee %s (half to the creator)\n\n", fmtGNOT(p.Total()), p.Bettors(), fmtPct(p.FeeBps())))
+	if m.Paused && p.Outcome() == pm.Pending {
+		sb.WriteString("⏸️ Betting on this market is paused by the admin.\n\n")
+	}
 
 	if p.Outcome() == pm.Pending {
-		sb.WriteString("## Place a bet\n\n")
-		if m.Kind == KindCommunity && !time.Now().Before(m.CloseAt) {
-			sb.WriteString("Betting closed " + fmtTime(m.CloseAt) + ". Waiting for the creator to resolve (deadline " + fmtTime(m.ResolveBy) + ").\n\n")
-			sb.WriteString(ufmt.Sprintf("Creator: [Resolve YES](%s) · [Resolve NO](%s) · [Void](%s)\n\n",
+		switch m.Status() {
+		case StatusDisputed:
+			sb.WriteString("## ⚖️ Disputed\n\n")
+			sb.WriteString(ufmt.Sprintf("The creator proposed **%s**. [%s](%s) disputed it on %s with a %s GNOT bond. ",
+				strings.ToUpper(m.Proposed.String()), shortAddr(m.Disputer), realmLink("u/"+m.Disputer.String()), fmtTime(m.DisputedAt), fmtGNOT(m.Bond)))
+			sb.WriteString("The admin rules; whoever was wrong loses their bond to the other side. ")
+			sb.WriteString("If there is no ruling by " + fmtTime(m.RuleBy) + ", anyone can void the market and everyone is refunded.\n\n")
+			sb.WriteString(ufmt.Sprintf("Admin: [Rule YES](%s) · [Rule NO](%s) · [Rule VOID](%s)\n\n",
+				txlink.NewLink("Rule").AddArgs("id", sid, "outcome", "yes").URL(),
+				txlink.NewLink("Rule").AddArgs("id", sid, "outcome", "no").URL(),
+				txlink.NewLink("Rule").AddArgs("id", sid, "outcome", "void").URL()))
+			if !time.Now().Before(m.RuleBy) {
+				sb.WriteString("⚠️ Ruling deadline passed: [void and refund everyone](" + txlink.NewLink("VoidExpired").AddArgs("id", sid).URL() + ").\n\n")
+			}
+		case StatusProposed:
+			sb.WriteString(ufmt.Sprintf("## Proposed result: %s\n\n", strings.ToUpper(m.Proposed.String())))
+			if time.Now().Before(m.ChallengeEnds) {
+				sb.WriteString("The creator proposed this outcome on " + fmtTime(m.ProposedAt) + ". It becomes final on **" + fmtTime(m.ChallengeEnds) + "** unless someone disputes it. ")
+				sb.WriteString(ufmt.Sprintf("Think it's wrong? [Dispute it](%s) by posting a %s GNOT bond. If the admin agrees with you, you get both bonds.\n\n",
+					txlink.NewLink("Dispute").AddArgs("id", sid).SetSend(strconv.FormatInt(m.Bond, 10)+"ugnot").URL(), fmtGNOT(m.Bond)))
+			} else {
+				sb.WriteString("The challenge window is over and nobody disputed it. [Finalize the market](" + txlink.NewLink("Finalize").AddArgs("id", sid).URL() + ") so winners can claim.\n\n")
+			}
+		case StatusClosed:
+			sb.WriteString("## Betting closed\n\n")
+			sb.WriteString("Betting closed " + fmtTime(m.CloseAt) + ". Waiting for the creator to propose the outcome (deadline " + fmtTime(m.ResolveBy) + ").\n\n")
+			sb.WriteString(ufmt.Sprintf("Creator: [Propose YES](%s) · [Propose NO](%s) · [Propose VOID](%s)\n\n",
 				txlink.NewLink("Resolve").AddArgs("id", sid, "outcome", "yes").URL(),
 				txlink.NewLink("Resolve").AddArgs("id", sid, "outcome", "no").URL(),
 				txlink.NewLink("Resolve").AddArgs("id", sid, "outcome", "void").URL()))
-		} else {
+			if !time.Now().Before(m.ResolveBy) {
+				sb.WriteString("⚠️ Resolution deadline passed: [void and refund everyone](" + txlink.NewLink("VoidExpired").AddArgs("id", sid).URL() + ").\n\n")
+			}
+		default:
+			sb.WriteString("## Place a bet\n\n")
 			sb.WriteString("| | 1 GNOT | 10 GNOT | 100 GNOT |\n|---|---|---|---|\n")
 			sb.WriteString("| **YES** | " + betLink(sid, "yes", 1) + " | " + betLink(sid, "yes", 10) + " | " + betLink(sid, "yes", 100) + " |\n")
 			sb.WriteString("| **NO** | " + betLink(sid, "no", 1) + " | " + betLink(sid, "no", 10) + " | " + betLink(sid, "no", 100) + " |\n\n")
@@ -150,10 +182,10 @@ func renderMarket(id int) string {
 			} else {
 				sb.WriteString("Betting closes automatically when GovDAO voting ends. Then anyone can [settle the market](" +
 					txlink.NewLink("Settle").AddArgs("id", sid).URL() + ").\n\n")
+				if !time.Now().Before(m.ResolveBy) {
+					sb.WriteString("⚠️ Settlement deadline passed: [void and refund everyone](" + txlink.NewLink("VoidExpired").AddArgs("id", sid).URL() + ").\n\n")
+				}
 			}
-		}
-		if !time.Now().Before(m.ResolveBy) {
-			sb.WriteString("⚠️ Resolution deadline passed: [void and refund everyone](" + txlink.NewLink("VoidExpired").AddArgs("id", sid).URL() + ").\n\n")
 		}
 	} else {
 		sb.WriteString(ufmt.Sprintf("## Result: %s\n\n", strings.ToUpper(p.Outcome().String())))
@@ -208,14 +240,42 @@ func renderLeaderboard() string {
 		return sb.String()
 	}
 	sb.WriteString("| # | Forecaster | Profit | Wagered | Bets | Wins |\n|---|---|---|---|---|---|\n")
-	for i, e := range list {
-		if i >= 50 {
+	rank := 0
+	for _, e := range list {
+		if e.s.Bets == 0 {
+			continue // creators who never bet
+		}
+		rank++
+		if rank > 50 {
 			break
 		}
 		sb.WriteString(ufmt.Sprintf("| %d | [%s](%s) | %s | %s | %d | %d |\n",
-			i+1, shortAddr(address(e.who)), realmLink("u/"+e.who), fmtSigned(e.s.Profit()), fmtGNOT(e.s.Wagered), e.s.Bets, e.s.Wins))
+			rank, shortAddr(address(e.who)), realmLink("u/"+e.who), fmtSigned(e.s.Profit()), fmtGNOT(e.s.Wagered), e.s.Bets, e.s.Wins))
 	}
-	sb.WriteString("\n[Back to markets](" + realmLink("") + ")\n")
+	sb.WriteString("\n")
+
+	creators := []lbEntry{}
+	for _, e := range list {
+		if e.s.CreatorEarned > 0 {
+			creators = append(creators, e)
+		}
+	}
+	for i := 1; i < len(creators); i++ {
+		for j := i; j > 0 && creators[j].s.CreatorEarned > creators[j-1].s.CreatorEarned; j-- {
+			creators[j], creators[j-1] = creators[j-1], creators[j]
+		}
+	}
+	if len(creators) > 0 {
+		sb.WriteString("## Top market creators\n\nCreators earn half of the fee on every market they open.\n\n| # | Creator | Earned |\n|---|---|---|\n")
+		for i, e := range creators {
+			if i >= 20 {
+				break
+			}
+			sb.WriteString(ufmt.Sprintf("| %d | [%s](%s) | %s GNOT |\n", i+1, shortAddr(address(e.who)), realmLink("u/"+e.who), fmtGNOT(e.s.CreatorEarned)))
+		}
+		sb.WriteString("\n")
+	}
+	sb.WriteString("[Back to markets](" + realmLink("") + ")\n")
 	return sb.String()
 }
 
@@ -224,7 +284,11 @@ func renderUser(addr address) string {
 	sb.WriteString("# Forecaster " + shortAddr(addr) + "\n\n")
 	if v := stats.Get(addr.String()); v != nil {
 		s := v.(*Stats)
-		sb.WriteString(ufmt.Sprintf("Profit %s · wagered %s GNOT · %d bets · %d wins\n\n", fmtSigned(s.Profit()), fmtGNOT(s.Wagered), s.Bets, s.Wins))
+		sb.WriteString(ufmt.Sprintf("Profit %s · wagered %s GNOT · %d bets · %d wins", fmtSigned(s.Profit()), fmtGNOT(s.Wagered), s.Bets, s.Wins))
+		if s.CreatorEarned > 0 {
+			sb.WriteString(" · earned " + fmtGNOT(s.CreatorEarned) + " GNOT as a market creator")
+		}
+		sb.WriteString("\n\n")
 	}
 	sb.WriteString("| Market | YES | NO | Status | Claimable |\n|---|---|---|---|---|\n")
 	found := false
@@ -241,7 +305,7 @@ func renderUser(addr address) string {
 		}
 		sb.WriteString(ufmt.Sprintf("| [%s](%s) | %s | %s | %s | %s |\n",
 			md.EscapeText(clamp(m.Question, 80)), realmLink("m/"+strconv.Itoa(m.ID)),
-			fmtGNOT(pos.Yes), fmtGNOT(pos.No), m.Pool.Outcome().String(), claim))
+			fmtGNOT(pos.Yes), fmtGNOT(pos.No), m.Status(), claim))
 		return false
 	})
 	if !found {
@@ -257,9 +321,13 @@ func renderNew() string {
 	sb.WriteString("The market settles itself from the vote, so it's the most trustworthy kind.\n\n")
 	sb.WriteString("[Create GovDAO market](" + txlink.NewLink("CreateGovDAOMarket").URL() + ")\n\n")
 	sb.WriteString("## Community question\n\nAny yes/no question with a clear answer, for example *\"Will GNOT close above $0.10 on Dec 31?\"*. ")
-	sb.WriteString("You set when betting closes (in hours). You resolve it afterwards and cannot bet on it yourself. ")
-	sb.WriteString("If you don't resolve within 7 days, anyone can void it and refund every bettor.\n\n")
-	sb.WriteString("[Create community market](" + txlink.NewLink("CreateMarket").URL() + ")\n")
+	sb.WriteString("You set when betting closes (in hours) and cannot bet on it yourself.\n\n")
+	sb.WriteString(ufmt.Sprintf("- Opening it locks a **%s GNOT creator bond**.\n", fmtGNOT(creatorBond)))
+	sb.WriteString("- After betting closes you propose the outcome. It becomes final after a **48-hour challenge window**.\n")
+	sb.WriteString("- Anyone who thinks you got it wrong can dispute by matching your bond. The admin rules, and whoever was wrong loses their bond to the other side.\n")
+	sb.WriteString("- If nobody disputes, you get your bond back, plus **half of the market fee**.\n")
+	sb.WriteString("- If you don't propose within 7 days, anyone can void the market and refund every bettor, and your bond goes to the treasury.\n\n")
+	sb.WriteString("[Create community market](" + txlink.NewLink("CreateMarket").SetSend(strconv.FormatInt(creatorBond, 10)+"ugnot").URL() + ")\n")
 	return sb.String()
 }
 
@@ -324,13 +392,21 @@ func closesLabel(m *Market) string {
 	if m.Kind == KindGovDAO {
 		return "when vote ends"
 	}
-	if !time.Now().Before(m.CloseAt) {
+	switch m.Status() {
+	case StatusProposed:
+		return "proposed " + strings.ToUpper(m.Proposed.String())
+	case StatusDisputed:
+		return "disputed"
+	case StatusClosed:
 		return "closed"
 	}
 	return fmtTime(m.CloseAt)
 }
 
 func shortAddr(a address) string {
+	if name := username(a); name != "" {
+		return "@" + name
+	}
 	s := a.String()
 	if len(s) <= 14 {
 		return s

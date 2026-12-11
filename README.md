@@ -62,8 +62,10 @@ No wallet? Every market, pool and result is readable without one, on the web app
 | Question | "Will GovDAO proposal #N pass?" | Any yes/no question |
 | Who opens it | Anyone, for a proposal that is open for votes | Anyone |
 | Betting closes | Automatically, when voting ends | At the close time the creator sets |
-| Resolution | **Trustless.** `Settle()` reads the result straight from `gno.land/r/gov/dao`. No oracle, no admin. | The creator resolves it. The creator **cannot bet** on their own market. |
-| Safety net | Unresolved after 60 days → anyone can void it and refund everyone | Unresolved 7 days after close → anyone can void it and refund everyone |
+| Opening cost | Free | A **creator bond** (2 GNOT), returned once the market is final |
+| Resolution | **Trustless.** `Settle()` reads the result straight from `gno.land/r/gov/dao`. No oracle, no admin. | **Optimistic, with a challenge window.** The creator proposes the result; it becomes final only after **48 hours** with no dispute. Anyone can dispute by matching the bond; the admin rules, and whoever was wrong loses their bond to the other side. The creator **cannot bet** on their own market. |
+| Creator reward | Half of the market fee | Half of the market fee |
+| Safety net | Unresolved after 60 days → anyone can void it and refund everyone | No proposal 7 days after close → anyone can void it and refund everyone (bond to treasury). A dispute with no ruling in 14 days → anyone can void it, and both bonds are returned |
 
 The GovDAO kind only works on Gno. A Gno realm can read another realm's state directly, so the proposal's own on-chain result is the oracle.
 
@@ -73,7 +75,7 @@ The GovDAO kind only works on Gno. A Gno realm can read another realm's state di
 
 - Stakes on YES and NO go into one pool.
 - If YES wins, each YES bettor gets `stake / total YES × (pool − fee)`. The same applies to NO.
-- There is a 1% fee. It is taken **only** when the market has both winners and losers.
+- There is a 1% fee. It is taken **only** when the market has both winners and losers. **Half goes to the market's creator**, so asking good questions pays.
 - If nobody backed the winning side, or the market is voided, everyone gets a **full refund**.
 - Winners press **Claim** on the market page.
 
@@ -87,7 +89,7 @@ The realm renders a full UI in gnoweb, so no separate frontend is needed:
 |---|---|
 | `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict` | Open markets with odds, recently resolved markets, total volume |
 | `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:m/<id>` | Odds bar, pool sizes, payout multipliers, one-click bet buttons (1 / 10 / 100 GNOT), positions |
-| `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:leaderboard` | Top forecasters by realized profit |
+| `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:leaderboard` | Top forecasters by realized profit, and top market creators by fees earned |
 | `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:u/<address>` | Your positions and anything you can claim |
 | `/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict:new` | Open a market |
 
@@ -96,18 +98,24 @@ The realm renders a full UI in gnoweb, so no separate frontend is needed:
 | Function | Who | Notes |
 |---|---|---|
 | `CreateGovDAOMarket(pid)` | anyone | Proposal must be open for votes. One market per proposal. |
-| `CreateMarket(question, closeInHours)` | anyone | 1h to 90 days. Max 200 chars. |
-| `Bet(id, side)` + `-send <n>ugnot` | anyone | `side` = `yes` / `no`. Minimum 0.1 GNOT. |
+| `CreateMarket(question, closeInHours)` + `-send` bond | anyone | 1h to 90 days. Max 200 chars. Attach the creator bond (2 GNOT). |
+| `Bet(id, side)` + `-send <n>ugnot` | anyone | `side` = `yes` / `no`. Minimum 0.1 GNOT, maximum 100 GNOT per bet during launch. |
 | `Settle(id)` | anyone | GovDAO markets, once the proposal is accepted or denied. |
-| `Resolve(id, outcome)` | market creator | Community markets: `yes`, `no` or `void`, after close and within 7 days. |
-| `VoidExpired(id)` | anyone | Refunds everyone after the resolution deadline. |
+| `Resolve(id, outcome)` | market creator | Community markets: **proposes** `yes`, `no` or `void`, after close and within 7 days. Starts the 48h challenge window. |
+| `Dispute(id)` + `-send` bond | anyone but the creator | During the challenge window. Attach the same bond as the creator. |
+| `Finalize(id)` | anyone | After an undisputed challenge window. Makes the result final and returns the creator's bond. |
+| `Rule(id, outcome)` | admin | Disputed markets only. Both bonds go to whoever was right. |
+| `VoidExpired(id)` | anyone | Refunds everyone after a missed deadline (no proposal, no ruling, or a GovDAO market that never settled). |
 | `Claim(id)` | bettors | Pays winnings or refund. |
-| `AdminVoid(id, reason)` | admin | Community markets only (spam or ambiguous questions). The admin **cannot** touch GovDAO markets. |
-| `SetFee(bps)`, `SetFeeRecipient`, `TransferAdmin` | admin | Fee is capped at 3% and applies to new markets only. |
+| `AdminVoid(id, reason)` | admin | Undisputed community markets only (spam or ambiguous questions). The admin **cannot** touch GovDAO markets. |
+| `SetPaused(id, bool)` | admin | Freezes betting on one market. Resolution and claims keep working. |
+| `SetFee(bps)`, `SetFeeRecipient`, `SetCreatorBond`, `SetMaxBet`, `TransferAdmin` | admin | Fee is capped at 3% and applies to new markets only. |
 
-Read-only helpers for bots and other realms: `MarketCount`, `GetOdds`, `GetOutcome`, `PendingPayout`, `MarketForProposal`.
+Read-only helpers for bots and other realms: `MarketCount`, `MarketStatus`, `GetOdds`, `GetOutcome`, `PendingPayout`, `MarketForProposal`, `CreatorBond`, `MaxBet`, `DisplayName`, plus `MarketsJSON`, `MarketJSON`, `UserJSON`, `LeaderboardJSON`, `CreatorsJSON` and `ConfigJSON`.
 
-Events: `MarketCreated`, `BetPlaced`, `MarketResolved`, `Claimed`.
+Addresses are shown as **@usernames** wherever the owner registered one in `gno.land/r/sys/users`.
+
+Events: `MarketCreated`, `BetPlaced`, `OutcomeProposed`, `OutcomeDisputed`, `DisputeRuled`, `MarketResolved`, `BondPaid`, `MarketPaused`, `Claimed`.
 
 ## Security notes
 
@@ -115,7 +123,9 @@ Events: `MarketCreated`, `BetPlaced`, `MarketResolved`, `Claimed`.
 
 - **Payments.** Every state-changing call requires a direct user call (`IsUserCall`). This means `OriginSend` always describes coins that really reached the realm. It is the same rule `r/demo/defi/atomicswap` uses.
 - **GovDAO status parsing.** GovDAO doesn't export proposal status, so Verdict parses the status block that `r/gov/dao` renders. Proposal descriptions are author-controlled, so Verdict trusts only the **last** `### Stats` block, and only if the voting-list link follows it. A fake block pasted into a description can't settle a market (there is a test for this). If GovDAO ever changes its page format, parsing returns `UNKNOWN`. Bets and settlement then stop, and `VoidExpired` refunds everyone after the deadline. Funds can't be locked.
-- **Conflict of interest.** Community market creators can't bet on markets they resolve.
+- **Conflict of interest.** Community market creators can't bet on markets they resolve, and can't dispute their own proposal.
+- **No instant results.** A creator's answer only becomes final after a 48-hour public challenge window, backed by bonds on both sides. A wrong answer costs the creator their bond.
+- **No locked funds.** Every path ends in a payout or a refund: no proposal, no ruling or no GovDAO result all lead to `VoidExpired` after a deadline.
 
 ## Develop and test
 

@@ -19,6 +19,32 @@ export interface Market {
   multNo: number;
   bettors: number;
   feeBps: number;
+  status: MarketStatus;
+  creatorName: string; // registered gno.land username, "" if none
+  bond: number; // creator bond in ugnot (community markets)
+  proposed: "" | "yes" | "no" | "void";
+  challengeEnds: number;
+  disputer: string;
+  ruleBy: number;
+  paused: boolean;
+}
+
+export interface CreatorRow {
+  address: string;
+  name: string;
+  creatorEarned: number;
+}
+
+export type MarketStatus = "open" | "closed" | "proposed" | "disputed" | "resolved";
+
+export interface RealmConfig {
+  creatorBond: number;
+  maxBet: number;
+  minBet: number;
+  feeBps: number;
+  creatorShareBps: number;
+  challengeWindow: number; // seconds
+  admin: string;
 }
 
 export interface Position {
@@ -31,6 +57,8 @@ export interface Position {
 
 export interface UserRecord {
   address: string;
+  name?: string;
+  creatorEarned?: number;
   wagered?: number;
   returned?: number;
   profit?: number;
@@ -41,6 +69,8 @@ export interface UserRecord {
 
 export interface LeaderRow {
   address: string;
+  name: string;
+  creatorEarned: number;
   profit: number;
   wagered: number;
   bets: number;
@@ -55,6 +85,8 @@ export interface GovProposal {
 
 export interface LeaderEntry {
   address: string;
+  name: string;
+  creatorEarned: number;
   profit: number;
   atStake: number;
   bets: number;

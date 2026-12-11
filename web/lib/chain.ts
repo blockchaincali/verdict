@@ -1,7 +1,7 @@
 // Server-side reads from the Gno RPC. Only used in route handlers and server
 // components, so the browser never talks to the RPC directly (no CORS issues).
 import { REALM_PATH, RPC_URL } from "./config";
-import type { GovProposal, LeaderEntry, LeaderRow, Market, UserRecord } from "./types";
+import type { CreatorRow, GovProposal, LeaderEntry, LeaderRow, Market, RealmConfig, UserRecord } from "./types";
 
 /** Evaluates `<realm>.<expr>` with vm/qeval_json and returns the first result's string value. */
 async function qevalString(expr: string): Promise<string> {
@@ -53,6 +53,14 @@ export function getMarket(id: number) {
 export function getUser(addr: string) {
   if (!ADDR_RE.test(addr)) throw new Error("bad address");
   return qevalJSON<UserRecord>(`UserJSON("${addr}")`);
+}
+
+export function getCreators(limit = 20) {
+  return qevalJSON<CreatorRow[]>(`CreatorsJSON(${int(limit)})`);
+}
+
+export function getConfig() {
+  return qevalJSON<RealmConfig>(`ConfigJSON()`);
 }
 
 export function getLeaderboard(limit = 50) {
@@ -151,7 +159,16 @@ export async function getLeaderboardSettled(limit = 50): Promise<LeaderEntry[]> 
         if ((m.outcome === "yes" && p.yes > 0) || (m.outcome === "no" && p.no > 0)) wins++;
       }
     }
-    out.push({ address: rows[i].address, profit, atStake, bets: rows[i].bets, wins, settled });
+    out.push({
+      address: rows[i].address,
+      name: rows[i].name || "",
+      creatorEarned: rows[i].creatorEarned || 0,
+      profit,
+      atStake,
+      bets: rows[i].bets,
+      wins,
+      settled,
+    });
   });
   out.sort((a, b) => b.profit - a.profit || b.wins - a.wins || b.atStake - a.atStake);
   return out.slice(0, limit);

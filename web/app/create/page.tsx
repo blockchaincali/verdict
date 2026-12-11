@@ -20,9 +20,11 @@ function CreateForm() {
   const [err, setErr] = useState<string | null>(null);
 
   const [markets, setMarkets] = useState<Market[] | null>(null);
+  const [bond, setBond] = useState(2_000_000);
 
   useEffect(() => {
     api.markets(0, 100).then(setMarkets).catch(() => setMarkets([]));
+    api.config().then((c) => setBond(c.creatorBond)).catch(() => {});
   }, []);
 
   // ?q= and ?h= come from suggestions (also when clicked on this same page)
@@ -56,7 +58,7 @@ function CreateForm() {
         if (q.length > 200) throw new Error("Keep it under 200 characters");
         const h = Number(hours);
         if (!(h >= 1 && h <= 2160)) throw new Error("Betting window must be 1 to 2160 hours");
-        await call(who, "CreateMarket", [q, String(Math.round(h))]);
+        await call(who, "CreateMarket", [q, String(Math.round(h))], bond);
       }
       // find the new market id
       const lastId = before[0]?.id || 0;
@@ -105,9 +107,11 @@ function CreateForm() {
       ) : (
         <div className="card form">
           <p>
-            Any yes/no question with a clear answer and a deadline. You resolve it after betting closes, and you
-            can&apos;t bet on it yourself. If you don&apos;t resolve within 7 days, anyone can void it and every
-            bettor is refunded.
+            Any yes/no question with a clear answer and a deadline. You can&apos;t bet on it yourself. Opening it
+            locks a <b>{(bond / 1_000_000).toFixed(2)} GNOT creator bond</b>. After betting closes you propose the
+            result; it becomes final after a 48-hour window in which anyone can dispute it by matching your bond. Get it
+            right and you get your bond back plus <b>half of the market fee</b>. If you don&apos;t propose within 7 days,
+            anyone can void the market, every bettor is refunded and the bond goes to the treasury.
           </p>
           <label>
             Question

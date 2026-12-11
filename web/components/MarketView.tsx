@@ -5,8 +5,8 @@ import Link from "next/link";
 import { api } from "@/lib/api";
 import { call } from "@/lib/adena";
 import { MIN_BET_GNOT, SITE_URL, UGNOT, gnowebLink } from "@/lib/config";
-import { gnot, mult, pct, short, timeLeft, when } from "@/lib/format";
-import type { Market, Position } from "@/lib/types";
+import { gnot, mult, pct, short, timeLeft, when, who } from "@/lib/format";
+import type { Market, Position, RealmConfig } from "@/lib/types";
 import { useWallet } from "./Wallet";
 import { ErrorBox, OddsBar, Spinner, StatusPill } from "./ui";
 
@@ -22,6 +22,11 @@ export default function MarketView({ id }: { id: number }) {
   const [amount, setAmount] = useState("10");
   const [busy, setBusy] = useState(false);
   const [toast, setToast] = useState<{ kind: "ok" | "err"; msg: string; share?: string } | null>(null);
+  const [cfg, setCfg] = useState<RealmConfig | null>(null);
+
+  useEffect(() => {
+    api.config().then(setCfg).catch(() => {});
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -66,10 +71,12 @@ export default function MarketView({ id }: { id: number }) {
   const total = m.yes + m.no;
   const pending = m.outcome === "pending";
   const now = Date.now() / 1000;
-  const bettingOpen = pending && (m.kind === "govdao" || now < m.closeAt);
+  const bettingOpen = pending && !m.paused && (m.kind === "govdao" || now < m.closeAt);
   const isCreator = address === m.creator;
-  const canResolve = pending && m.kind === "community" && isCreator && now >= m.closeAt && now < m.resolveBy;
-  const expired = pending && now >= m.resolveBy;
+  const isAdmin = !!cfg && address === cfg.admin;
+  const canPropose = pending && m.status === "closed" && isCreator && now < m.resolveBy;
+  const inChallenge = m.status === "proposed" && now < m.challengeEnds;
+  const expired = pending && (m.status === "open" || m.status === "closed") && now >= m.resolveBy;
   const amt = Number(amount);
 
   // what the bettor would win if their side won, given the pool after their bet
@@ -175,10 +182,24 @@ export default function MarketView({ id }: { id: number }) {
               <b>{m.kind === "govdao" ? "When GovDAO vote ends" : `${when(m.closeAt)} (${timeLeft(m.closeAt)})`}</b>
             </div>
             <div>
-              <span>{m.kind === "govdao" ? "Settled by" : "Resolved by"}</span>
-              <b>{m.kind === "govdao" ? "On-chain GovDAO result" : short(m.creator)}</b>
+              <span>{m.kind === "govdao" ? "Settled by" : "Created by"}</span>
+              <b>{m.kind === "govdao" ? "On-chain GovDAO result" : who(m.creator, m.creatorName)}</b>
             </div>
+            {m.kind === "community" && (
+              <div>
+                <span>Creator bond</span>
+                <b>{gnot(m.bond)} GNOT</b>
+              </div>
+            )}
           </div>
+
+          {m.kind === "community" && (
+            <p className="muted small">
+              The creator proposes the result after betting closes. It only becomes final after a 48-hour challenge
+              window: anyone who thinks it&apos;s wrong can dispute it by matching the {gnot(m.bond)} GNOT bond, and
+              whoever turns out to be wrong loses their bond to the other side. The creator earns half of the market fee.
+            </p>
+          )}
 
           {m.kind === "govdao" && (
             <p className="muted small">
@@ -265,25 +286,87 @@ export default function MarketView({ id }: { id: number }) {
                     Settle market
                   </button>
                 </>
-              ) : canResolve ? (
+              ) : m.status === "proposed" ? (
                 <>
-                  <p className="muted small">You created this market. Resolve it before {when(m.resolveBy)}.</p>
+                  <p>
+                    Proposed result: <b className={m.proposed === "yes" ? "yes-txt" : m.proposed === "no" ? "no-txt" : ""}>{m.proposed.toUpperCase()}</b>
+                  </p>
+                  {inChallenge ? (
+                    <>
+                      <p className="muted small">
+                        Final on {when(m.challengeEnds)} ({timeLeft(m.challengeEnds)} left) unless someone disputes it.
+                      </p>
+                      {!isCreator && (
+                        <button
+                          className="btn ghost full"
+                          disabled={busy}
+                          onClick={() => run("Dispute", "Dispute", [String(m.id)], m.bond)}
+                        >
+                          Dispute (post {gnot(m.bond)} GNOT bond)
+                        </button>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <p className="muted small">Nobody disputed it in 48 hours. Anyone can finalize it now.</p>
+                      <button className="btn full" disabled={busy} onClick={() => run("Finalize", "Finalize", [String(m.id)])}>
+                        Finalize market
+                      </button>
+                    </>
+                  )}
+                </>
+              ) : m.status === "disputed" ? (
+                <>
+                  <p>
+                    ⚖️ The creator proposed <b>{m.proposed.toUpperCase()}</b> and {short(m.disputer)} disputed it.
+                  </p>
+                  <p className="muted small">
+                    The admin rules by {when(m.ruleBy)}. Whoever was wrong loses their bond. With no ruling by then, anyone can
+                    void the market and everyone is refunded.
+                  </p>
+                  {isAdmin && (
+                    <div className="resolve">
+                      <button className="btn yes" disabled={busy} onClick={() => run("Rule YES", "Rule", [String(m.id), "yes"])}>
+                        Rule YES
+                      </button>
+                      <button className="btn no" disabled={busy} onClick={() => run("Rule NO", "Rule", [String(m.id), "no"])}>
+                        Rule NO
+                      </button>
+                      <button className="btn ghost" disabled={busy} onClick={() => run("Rule VOID", "Rule", [String(m.id), "void"])}>
+                        Void
+                      </button>
+                    </div>
+                  )}
+                  {now >= m.ruleBy && (
+                    <button className="btn ghost full" disabled={busy} onClick={() => run("Void & refund", "VoidExpired", [String(m.id)])}>
+                      No ruling in time: void & refund everyone
+                    </button>
+                  )}
+                </>
+              ) : canPropose ? (
+                <>
+                  <p className="muted small">
+                    You created this market. Propose the result before {when(m.resolveBy)}. It becomes final after a 48-hour
+                    challenge window.
+                  </p>
                   <div className="resolve">
-                    <button className="btn yes" disabled={busy} onClick={() => run("Resolve YES", "Resolve", [String(m.id), "yes"])}>
+                    <button className="btn yes" disabled={busy} onClick={() => run("Propose YES", "Resolve", [String(m.id), "yes"])}>
                       YES
                     </button>
-                    <button className="btn no" disabled={busy} onClick={() => run("Resolve NO", "Resolve", [String(m.id), "no"])}>
+                    <button className="btn no" disabled={busy} onClick={() => run("Propose NO", "Resolve", [String(m.id), "no"])}>
                       NO
                     </button>
-                    <button className="btn ghost" disabled={busy} onClick={() => run("Void", "Resolve", [String(m.id), "void"])}>
+                    <button className="btn ghost" disabled={busy} onClick={() => run("Propose void", "Resolve", [String(m.id), "void"])}>
                       Void
                     </button>
                   </div>
                 </>
+              ) : m.paused && m.status === "open" ? (
+                <p className="muted small">Betting on this market is paused by the admin.</p>
               ) : (
                 <p className="muted small">
-                  Waiting for {short(m.creator)} to resolve, by {when(m.resolveBy)}. If they don&apos;t, everyone is
-                  refunded.
+                  Waiting for {who(m.creator, m.creatorName)} to propose the result, by {when(m.resolveBy)}. If they don&apos;t,
+                  everyone is refunded.
                 </p>
               )}
             </>

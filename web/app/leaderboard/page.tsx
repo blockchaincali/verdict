@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import type { LeaderEntry } from "@/lib/types";
-import { gnot, short } from "@/lib/format";
+import type { CreatorRow, LeaderEntry } from "@/lib/types";
+import { gnot, who } from "@/lib/format";
 import { ErrorBox, Spinner } from "@/components/ui";
 import { useWallet } from "@/components/Wallet";
 
@@ -12,6 +12,7 @@ export default function Leaderboard() {
   const { address } = useWallet();
   const [rows, setRows] = useState<LeaderEntry[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  const [creators, setCreators] = useState<CreatorRow[]>([]);
 
   useEffect(() => {
     let alive = true;
@@ -20,7 +21,13 @@ export default function Leaderboard() {
         .leaderboard(50)
         .then((r) => alive && (setRows(r), setErr(null)))
         .catch((e) => alive && setErr(e.message));
+    const loadCreators = () =>
+      api
+        .creators(20)
+        .then((c) => alive && setCreators(c))
+        .catch(() => {});
     load();
+    loadCreators();
     const t = setInterval(load, 20_000);
     return () => {
       alive = false;
@@ -64,7 +71,7 @@ export default function Leaderboard() {
                   <tr key={r.address} className={r.address === address ? "me" : ""}>
                     <td>{i + 1}</td>
                     <td>
-                      {short(r.address)}
+                      {who(r.address, r.name)}
                       {r.address === address && " (you)"}
                     </td>
                     <td className={r.profit > 0 ? "yes-txt" : r.profit < 0 ? "no-txt" : "muted"}>
@@ -74,6 +81,35 @@ export default function Leaderboard() {
                     <td>{r.atStake ? gnot(r.atStake) : "0"}</td>
                     <td>{r.bets}</td>
                     <td>{r.wins}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      {creators.length > 0 && (
+        <>
+          <h2>Top market creators</h2>
+          <p className="muted">Creators earn half of the fee on every market they open.</p>
+          <div className="table-wrap">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Creator</th>
+                  <th>Earned (GNOT)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {creators.map((c, i) => (
+                  <tr key={c.address} className={c.address === address ? "me" : ""}>
+                    <td>{i + 1}</td>
+                    <td>
+                      {who(c.address, c.name)}
+                      {c.address === address && " (you)"}
+                    </td>
+                    <td className="yes-txt">+{gnot(c.creatorEarned)}</td>
                   </tr>
                 ))}
               </tbody>

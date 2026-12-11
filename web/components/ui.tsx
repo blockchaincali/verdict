@@ -18,6 +18,8 @@ export function StatusPill({ m }: { m: Market }) {
   if (m.outcome !== "pending") {
     return <span className={`pill ${m.outcome}`}>{m.outcome === "void" ? "Refunded" : `Resolved ${m.outcome}`}</span>;
   }
+  if (m.status === "disputed") return <span className="pill closed">Disputed</span>;
+  if (m.status === "proposed") return <span className="pill closed">Proposed {m.proposed.toUpperCase()}</span>;
   if (m.kind === "govdao") return <span className="pill live">Open until the vote ends</span>;
   const left = timeLeft(m.closeAt);
   return <span className={`pill ${left === "closed" ? "closed" : "live"}`}>{left === "closed" ? "Awaiting result" : left}</span>;

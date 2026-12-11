@@ -39,6 +39,11 @@ func TestCommunityMarketFlow(cur realm, t *testing.T) {
 	fund()
 	pay(0)
 	testing.SetRealm(testing.NewUserRealm(creator))
+	uassert.AbortsContains(t, cur, "attach the 2.00 GNOT creator bond", func() {
+		CreateMarket(cross(cur), "Will Onyx produce block 1,000,000 before Jan 1?", 1)
+	})
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(creator))
 	id := CreateMarket(cross(cur), "Will Onyx produce block 1,000,000 before Jan 1?", 1)
 
 	pay(6_000_000)
@@ -94,7 +99,35 @@ func TestCommunityMarketFlow(cur realm, t *testing.T) {
 	pay(0)
 	testing.SetRealm(testing.NewUserRealm(creator))
 	Resolve(cross(cur), id, "yes")
+	// proposed, not final yet
+	uassert.Equal(t, "pending", GetOutcome(id))
+	uassert.Equal(t, StatusProposed, MarketStatus(id))
+	uassert.AbortsContains(t, cur, "already proposed", func() {
+		Resolve(cross(cur), id, "no")
+	})
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "challenge window is still open", func() {
+		Finalize(cross(cur), id)
+	})
+	uassert.AbortsContains(t, cur, "parimutuel: pool not resolved yet", func() {
+		Claim(cross(cur), id)
+	})
+
+	// 48h later anyone can finalize; the creator gets the bond back
+	testing.SkipHeights(48*720 + 1)
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	uassert.AbortsContains(t, cur, "challenge window has ended", func() {
+		Dispute(cross(cur), id)
+	})
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	Finalize(cross(cur), id)
 	uassert.Equal(t, "yes", GetOutcome(id))
+	uassert.Equal(t, StatusResolved, MarketStatus(id))
+	// creator earned half of the 0.1 GNOT fee
+	uassert.Equal(t, int64(50_000), getStats(creator).CreatorEarned)
 
 	// 1% fee on 10 GNOT = 0.1, net 9.9 split 6:2
 	pay(0)
@@ -116,12 +149,201 @@ func TestCommunityMarketFlow(cur realm, t *testing.T) {
 
 	page := Render("m/" + itoa(id))
 	uassert.True(t, strings.Contains(page, "Result: YES"), page)
-	uassert.True(t, strings.Contains(Render("leaderboard"), "+1.42"), Render("leaderboard"))
+	lb := Render("leaderboard")
+	uassert.True(t, strings.Contains(lb, "+1.42"), lb)
+	uassert.True(t, strings.Contains(lb, "Top market creators"), lb)
+	uassert.True(t, strings.Contains(MarketJSON(id), `"status":"resolved"`), MarketJSON(id))
+}
+
+// A wrong proposal gets disputed and overturned: the disputer wins both bonds.
+func TestDisputeOverturned(cur realm, t *testing.T) {
+	fund()
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(creator))
+	id := CreateMarket(cross(cur), "Will it rain in Lagos tomorrow?", 1)
+	pay(3_000_000)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Bet(cross(cur), id, "yes")
+	pay(1_000_000)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Bet(cross(cur), id, "no")
+
+	testing.SkipHeights(721)
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "no outcome has been proposed yet", func() {
+		Dispute(cross(cur), id)
+	})
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(creator))
+	Resolve(cross(cur), id, "no") // wrong on purpose
+
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(creator))
+	uassert.AbortsContains(t, cur, "cannot dispute their own proposal", func() {
+		Dispute(cross(cur), id)
+	})
+	pay(1_000_000)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "attach a 2.00 GNOT dispute bond", func() {
+		Dispute(cross(cur), id)
+	})
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Dispute(cross(cur), id)
+	uassert.Equal(t, StatusDisputed, MarketStatus(id))
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(carol))
+	uassert.AbortsContains(t, cur, "already disputed", func() {
+		Dispute(cross(cur), id)
+	})
+
+	// nobody but the admin can settle it now
+	testing.SkipHeights(48*720 + 1)
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	uassert.AbortsContains(t, cur, "waiting for the admin's ruling", func() {
+		Finalize(cross(cur), id)
+	})
+	uassert.AbortsContains(t, cur, "admin only", func() {
+		Rule(cross(cur), id, "yes")
+	})
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(admin))
+	uassert.AbortsContains(t, cur, "this market is disputed: use Rule", func() {
+		AdminVoid(cross(cur), id, "x")
+	})
+
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(admin))
+	Rule(cross(cur), id, "yes")
+	uassert.Equal(t, "yes", GetOutcome(id))
+	page := Render("m/" + itoa(id))
+	uassert.True(t, strings.Contains(page, "ruled yes by admin after a dispute"), page)
+
+	// alice wins bob's stake minus the 1% fee
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.Equal(t, int64(3_960_000), Claim(cross(cur), id))
+}
+
+// A correct proposal survives a dispute: the creator wins both bonds.
+func TestDisputeUpheld(cur realm, t *testing.T) {
+	fund()
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(creator))
+	id := CreateMarket(cross(cur), "Will the sun rise tomorrow?", 1)
+	pay(1_000_000)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Bet(cross(cur), id, "yes")
+	testing.SkipHeights(721)
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(creator))
+	Resolve(cross(cur), id, "yes")
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(bob))
+	Dispute(cross(cur), id)
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(admin))
+	Rule(cross(cur), id, "yes")
+	uassert.Equal(t, StatusResolved, MarketStatus(id))
+	// only YES bettors: nobody lost, so no fee and a full refund-like payout
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.Equal(t, int64(1_000_000), Claim(cross(cur), id))
+}
+
+// If the admin never rules, anyone can void after 14 days and both bonds go back.
+func TestDisputeNotRuledVoids(cur realm, t *testing.T) {
+	fund()
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(creator))
+	id := CreateMarket(cross(cur), "Will the admin ever rule on this?", 1)
+	pay(1_000_000)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Bet(cross(cur), id, "yes")
+	testing.SkipHeights(721)
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(creator))
+	Resolve(cross(cur), id, "no")
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Dispute(cross(cur), id)
+
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	uassert.AbortsContains(t, cur, "waiting for the admin's ruling", func() {
+		VoidExpired(cross(cur), id)
+	})
+	testing.SkipHeights(14*24*720 + 1)
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(keeper))
+	VoidExpired(cross(cur), id)
+	uassert.Equal(t, "void", GetOutcome(id))
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.Equal(t, int64(1_000_000), Claim(cross(cur), id))
+}
+
+func TestAdminControls(cur realm, t *testing.T) {
+	fund()
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(creator))
+	id := CreateMarket(cross(cur), "Will the launch cap hold?", 5)
+
+	// per-bet cap during launch
+	pay(100_000_001)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "maximum bet is 100.00 GNOT", func() {
+		Bet(cross(cur), id, "yes")
+	})
+
+	// pause one market
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "admin only", func() {
+		SetPaused(cross(cur), id, true)
+	})
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(admin))
+	SetPaused(cross(cur), id, true)
+	pay(1_000_000)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.AbortsContains(t, cur, "betting is paused", func() {
+		Bet(cross(cur), id, "yes")
+	})
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(admin))
+	SetPaused(cross(cur), id, false)
+	pay(1_000_000)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	Bet(cross(cur), id, "yes")
+
+	// bond and cap settings
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(admin))
+	uassert.AbortsContains(t, cur, "bond must be between", func() {
+		SetCreatorBond(cross(cur), 10)
+	})
+	SetCreatorBond(cross(cur), 5_000_000)
+	uassert.Equal(t, int64(5_000_000), CreatorBond())
+	SetMaxBet(cross(cur), 0)
+	uassert.Equal(t, int64(0), MaxBet())
+	uassert.True(t, strings.Contains(ConfigJSON(), `"creatorBond":5000000`), ConfigJSON())
+	SetCreatorBond(cross(cur), 2_000_000)
+	SetMaxBet(cross(cur), 100_000_000)
+
+	// admin voids a spam market: bettors refunded, bond to treasury
+	AdminVoid(cross(cur), id, "spam")
+	uassert.Equal(t, "void", GetOutcome(id))
+	pay(0)
+	testing.SetRealm(testing.NewUserRealm(alice))
+	uassert.Equal(t, int64(1_000_000), Claim(cross(cur), id))
 }
 
 func TestVoidExpiredRefunds(cur realm, t *testing.T) {
 	fund()
-	pay(0)
+	pay(2_000_000)
 	testing.SetRealm(testing.NewUserRealm(creator))
 	id := CreateMarket(cross(cur), "Will this market ever be resolved?", 1)
 	pay(1_000_000)
@@ -203,6 +425,13 @@ func TestGovDAOMarketFlow(cur realm, t *testing.T) {
 	pay(0)
 	testing.SetRealm(testing.NewUserRealm(bob))
 	uassert.Equal(t, int64(3_960_000), Claim(cross(cur), id))
+
+	// GovDAO markets cannot be disputed
+	pay(2_000_000)
+	testing.SetRealm(testing.NewUserRealm(carol))
+	uassert.AbortsContains(t, cur, "cannot be disputed", func() {
+		Dispute(cross(cur), id)
+	})
 }
 
 func TestParseGovStatus(t *testing.T) {
@@ -236,6 +465,9 @@ func TestCreateMarketValidation(cur realm, t *testing.T) {
 	})
 	uassert.AbortsContains(t, cur, "question too long", func() {
 		CreateMarket(cross(cur), strings.Repeat("a", 201), 5)
+	})
+	uassert.AbortsContains(t, cur, "creator bond", func() {
+		CreateMarket(cross(cur), "ok?", 5)
 	})
 }
 

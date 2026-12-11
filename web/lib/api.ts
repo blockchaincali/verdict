@@ -1,5 +1,5 @@
 // Browser-side fetchers that go through our /api/q route.
-import type { GovProposal, LeaderEntry, Market, UserRecord } from "./types";
+import type { CreatorRow, GovProposal, LeaderEntry, Market, RealmConfig, UserRecord } from "./types";
 
 async function get<T>(qs: string): Promise<T> {
   const r = await fetch(`/api/q?${qs}`, { cache: "no-store" });
@@ -13,5 +13,7 @@ export const api = {
   market: (id: number) => get<Market | null>(`fn=market&id=${id}`),
   user: (addr: string) => get<UserRecord>(`fn=user&addr=${encodeURIComponent(addr)}`),
   proposals: () => get<GovProposal[]>(`fn=proposals`),
+  creators: (limit = 20) => get<CreatorRow[]>(`fn=creators&limit=${limit}`),
+  config: () => get<RealmConfig>(`fn=config`),
   leaderboard: (limit = 50) => get<LeaderEntry[]>(`fn=leaderboard&limit=${limit}`),
 };
