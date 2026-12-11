@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "./Nav";
-import { CHAIN_ID, GNOWEB_URL, REALM_PATH, gnowebLink } from "@/lib/config";
+import { CHAIN_ID, GNOWEB_URL, IS_MAINNET, REALM_PATH, gnowebLink } from "@/lib/config";
 
 export default function Footer() {
   const pkg = REALM_PATH.replace(/^gno\.land\/r\//, "/p/").replace(/\/verdict$/, "/parimutuel");
@@ -37,9 +37,11 @@ export default function Footer() {
           <a href="https://adena.app" target="_blank" rel="noreferrer">
             Install Adena wallet
           </a>
-          <a href="https://faucet.gno.land" target="_blank" rel="noreferrer">
-            Get test GNOT
-          </a>
+          {!IS_MAINNET && (
+            <a href="https://faucet.gno.land" target="_blank" rel="noreferrer">
+              Get test GNOT
+            </a>
+          )}
           <a href="https://gno.land" target="_blank" rel="noreferrer">
             About Gno.land
           </a>
@@ -47,7 +49,9 @@ export default function Footer() {
       </div>
       <div className="wrap footer-base">
         <span>
-          Running on Gno.land testnet ({CHAIN_ID}). Test GNOT has no value.
+          {IS_MAINNET
+            ? `Live on Gno.land mainnet (${CHAIN_ID}). Bets use real GNOT.`
+            : `Running on Gno.land testnet (${CHAIN_ID}). Test GNOT has no value.`}
         </span>
         <span>Built for the Gnome Tavern hackathon</span>
       </div>

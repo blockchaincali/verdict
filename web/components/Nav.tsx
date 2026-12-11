@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { WalletButton } from "./Wallet";
-import { CHAIN_ID } from "@/lib/config";
+import { CHAIN_ID, NETWORK_LABEL } from "@/lib/config";
 
 const LINKS = [
   { href: "/", label: "Markets" },
@@ -61,7 +61,7 @@ export default function Nav() {
         <div className="nav-right">
           <span className="net" title={`Connected to Gno.land ${CHAIN_ID}`}>
             <span className="net-dot" />
-            Onyx testnet
+            {NETWORK_LABEL}
           </span>
           <div className="nav-wallet">
             <WalletButton />
@@ -93,7 +93,7 @@ export default function Nav() {
           <WalletButton />
           <span className="net">
             <span className="net-dot" />
-            Onyx testnet
+            {NETWORK_LABEL}
           </span>
         </div>
       </div>

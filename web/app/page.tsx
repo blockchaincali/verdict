@@ -8,7 +8,7 @@ import { gnot } from "@/lib/format";
 import { ErrorBox, MarketCard, Spinner } from "@/components/ui";
 import Typewriter from "@/components/Typewriter";
 import Suggestions from "@/components/Suggestions";
-import { CHAIN_ID, GNOWEB_URL, REALM_PATH, gnowebLink } from "@/lib/config";
+import { CHAIN_ID, GNOWEB_URL, IS_MAINNET, MIN_BET_GNOT, REALM_PATH, gnowebLink } from "@/lib/config";
 
 const PKG_PATH = REALM_PATH.replace(/^gno\.land\/r\//, "/p/").replace(/\/verdict$/, "/parimutuel");
 
@@ -215,11 +215,20 @@ export default function Home() {
             </p>
           </li>
           <li>
-            <b>Get test GNOT</b>
-            <p>
-              Free from the faucet. Pick the {CHAIN_ID} network.{" "}
-              <a href="https://faucet.gno.land" target="_blank" rel="noreferrer">faucet.gno.land</a>
-            </p>
+            {IS_MAINNET ? (
+              <>
+                <b>Have some GNOT</b>
+                <p>Bets start at {MIN_BET_GNOT} GNOT on Gno.land mainnet ({CHAIN_ID}).</p>
+              </>
+            ) : (
+              <>
+                <b>Get test GNOT</b>
+                <p>
+                  Free from the faucet. Pick the {CHAIN_ID} network.{" "}
+                  <a href="https://faucet.gno.land" target="_blank" rel="noreferrer">faucet.gno.land</a>
+                </p>
+              </>
+            )}
           </li>
           <li>
             <b>Pick a side</b>
