@@ -5,8 +5,9 @@
 **Put your GNOT where your opinion is.**
 
 - **Web app:** [verdictt.vercel.app](https://verdictt.vercel.app)
-- **Live realm (Onyx testnet):** [gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict)
-- **Payout package:** [gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel](https://onyx.testnets.gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel)
+- **Live realm on Gno.land mainnet:** [gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict](https://gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict)
+- **Payout package on mainnet:** [gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel](https://gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel)
+- **Testnet (Onyx):** [realm](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict) · [package](https://onyx.testnets.gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel)
 - **Demo video:** [youtu.be/vUj7GicC3Mo](https://youtu.be/vUj7GicC3Mo)
 
 Verdict is a prediction market on Gno.land. You bet GNOT on yes/no questions. Everyone on the winning side splits the pool.
@@ -24,11 +25,11 @@ Gno.land's mainnet went live with 3.26 million genesis accounts and very few app
 
 ## Try it in two minutes
 
-1. Install the [Adena wallet](https://adena.app) and switch it to the Onyx testnet (`onyx-1`).
+1. Install the [Adena wallet](https://adena.app) on Gno.land mainnet (`gnoland-1`) and hold a little GNOT. Bets start at 0.1 GNOT.
 2. Get free test GNOT from the [faucet](https://faucet.gno.land).
 3. Open [verdictt.vercel.app](https://verdictt.vercel.app), pick a market, choose YES or NO and approve in Adena.
 
-No wallet? Every market, pool and result is readable without one, on the web app or straight from the [realm in gnoweb](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict).
+No wallet? Every market, pool and result is readable without one, on the web app or straight from the [realm in gnoweb](https://gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict).
 
 ![How Verdict works: the web app and bots talk to the realm, which reads r/gov/dao and imports the parimutuel package](docs/how-it-works.gif)
 
@@ -49,6 +50,7 @@ No wallet? Every market, pool and result is readable without one, on the web app
 
 | Requirement | Where |
 |---|---|
+| Live deployment on Gno.land mainnet | [Realm](https://gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict) and [package](https://gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel) on `gnoland-1` |
 | Live deployment on the Gno.land testnet | [Realm on Onyx](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict) and [package](https://onyx.testnets.gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel) |
 | Public code repository | This repo (Apache-2.0) |
 | Genuine Gno component | One realm and one reusable package, both in `gno.land/` |
@@ -145,22 +147,27 @@ gno test ./examples/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict/
 gnodev ./examples/gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel ./examples/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict
 ```
 
-## Deploy (testnet)
+## Deploy
 
 ```bash
 gnokey add verdict                    # note the g1... address
 # fund it from https://faucet.gno.land
 ./scripts/setns.sh g1YOURADDRESS      # rewrites "g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh" to your namespace
 KEY=verdict NS=g1YOURADDRESS CHAINID=onyx-1 REMOTE=https://rpc.onyx.testnets.gno.land:443 ./scripts/deploy.sh
+
+# mainnet
+KEY=verdict NS=g1YOURADDRESS CHAINID=gnoland-1 REMOTE=https://rpc.gno.land:443 ./scripts/deploy.sh
 ```
 
-Onyx runs mainnet's rules. A new package is stored **inert** until the gpao approval oracle type-checks it and enables it. Check its status at [gpas.onyx.testnets.gno.land](https://gpas.latest.testnets.gno.land). The script waits for you to confirm that the package is enabled before it deploys the realm that imports it.
+Mainnet package paths are permanent.
+
+Onyx and mainnet store a new package **inert** until the package approver checks it and enables it. Until then its gnoweb page says "Not Yet Enabled". The script waits for you to confirm that the package is enabled before it deploys the realm that imports it.
 
 For the current testnet chain ID and RPC, see the [Gno networks list](https://docs.gno.land/resources/gnoland-networks).
 
 ## Web app (Vercel)
 
-`web/` is a Next.js frontend: connect the Adena wallet, browse markets, bet in one click, create markets, a leaderboard, and a share-to-X card for every market. It reads chain state through the realm's JSON functions (`MarketsJSON`, `MarketJSON`, `UserJSON`, `LeaderboardJSON`) using `vm/qeval_json`. Writes go straight from the user's Adena wallet to the realm. The chain stays the only source of truth.
+`web/` is a Next.js frontend: connect the Adena wallet, browse markets, bet in one click, create markets, propose, dispute and finalize results, a leaderboard with top creators, and a share-to-X card for every market. It reads chain state through the realm's JSON functions (`MarketsJSON`, `MarketJSON`, `UserJSON`, `LeaderboardJSON`, `CreatorsJSON`, `ConfigJSON`) using `vm/qeval_json`. Writes go straight from the user's Adena wallet to the realm. The chain stays the only source of truth.
 
 Run locally:
 
@@ -174,9 +181,9 @@ Deploy on Vercel:
 1. Import the GitHub repo in Vercel and set **Root Directory** to `web`.
 2. Add these environment variables:
    - `NEXT_PUBLIC_REALM_PATH`: `gno.land/r/<your-g1-address>/verdict`
-   - `NEXT_PUBLIC_CHAIN_ID`: `onyx-1`
-   - `NEXT_PUBLIC_RPC_URL`: `https://rpc.onyx.testnets.gno.land:443`
-   - `NEXT_PUBLIC_GNOWEB_URL`: `https://onyx.testnets.gno.land`
+   - `NEXT_PUBLIC_CHAIN_ID`: `gnoland-1` (or `onyx-1` for testnet)
+   - `NEXT_PUBLIC_RPC_URL`: `https://rpc.gno.land:443` (or `https://rpc.onyx.testnets.gno.land:443`)
+   - `NEXT_PUBLIC_GNOWEB_URL`: `https://gno.land` (or `https://onyx.testnets.gno.land`)
    - `NEXT_PUBLIC_SITE_URL`: your Vercel URL
 3. Deploy.
 
