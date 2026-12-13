@@ -3,6 +3,7 @@
 # Run scripts/setns.sh first so the paths use your namespace.
 #
 #   KEY=mykey NS=g1... CHAINID=onyx-1 REMOTE=https://rpc.onyx.testnets.gno.land:443 ./scripts/deploy.sh
+#   KEY=mykey NS=g1... CHAINID=gnoland-1 REMOTE=https://rpc.gno.land:443 ./scripts/deploy.sh   (mainnet)
 #
 # Current testnet chain id and RPC: https://docs.gno.land/resources/gnoland-networks
 set -euo pipefail
@@ -35,7 +36,11 @@ deploy "$ROOT/gno.land/p/$NS/parimutuel" "gno.land/p/$NS/parimutuel"
 # The realm imports the package, so the package must be active first.
 echo
 echo "Package submitted. Check that it is approved before deploying the realm:"
-echo "  https://gpas.latest.testnets.gno.land  ->  gno.land/p/$NS/parimutuel"
+if [ "$CHAINID" = "gnoland-1" ]; then
+  echo "  open https://gno.land/p/$NS/parimutuel  (it shows the source once it is enabled)"
+else
+  echo "  https://gpas.latest.testnets.gno.land  ->  gno.land/p/$NS/parimutuel"
+fi
 read -r -p "Press Enter once it shows as enabled... "
 
 deploy "$ROOT/gno.land/r/$NS/verdict" "gno.land/r/$NS/verdict"
