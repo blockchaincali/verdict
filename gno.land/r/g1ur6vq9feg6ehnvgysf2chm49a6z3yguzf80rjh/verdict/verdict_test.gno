@@ -15,6 +15,8 @@ var (
 	bob     = testutils.TestAddress("bob")
 	carol   = testutils.TestAddress("carol")
 	keeper  = testutils.TestAddress("keeper")
+	// the realm's admin is whoever deployed it; tests pin it to a known address
+	testAdmin = testutils.TestAddress("admin")
 )
 
 func fund() {
@@ -209,12 +211,14 @@ func TestDisputeOverturned(cur realm, t *testing.T) {
 		Rule(cross(cur), id, "yes")
 	})
 	pay(0)
+	admin = testAdmin
 	testing.SetRealm(testing.NewUserRealm(admin))
 	uassert.AbortsContains(t, cur, "this market is disputed: use Rule", func() {
 		AdminVoid(cross(cur), id, "x")
 	})
 
 	pay(0)
+	admin = testAdmin
 	testing.SetRealm(testing.NewUserRealm(admin))
 	Rule(cross(cur), id, "yes")
 	uassert.Equal(t, "yes", GetOutcome(id))
@@ -244,6 +248,7 @@ func TestDisputeUpheld(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewUserRealm(bob))
 	Dispute(cross(cur), id)
 	pay(0)
+	admin = testAdmin
 	testing.SetRealm(testing.NewUserRealm(admin))
 	Rule(cross(cur), id, "yes")
 	uassert.Equal(t, StatusResolved, MarketStatus(id))
@@ -305,6 +310,7 @@ func TestAdminControls(cur realm, t *testing.T) {
 		SetPaused(cross(cur), id, true)
 	})
 	pay(0)
+	admin = testAdmin
 	testing.SetRealm(testing.NewUserRealm(admin))
 	SetPaused(cross(cur), id, true)
 	pay(1_000_000)
@@ -313,6 +319,7 @@ func TestAdminControls(cur realm, t *testing.T) {
 		Bet(cross(cur), id, "yes")
 	})
 	pay(0)
+	admin = testAdmin
 	testing.SetRealm(testing.NewUserRealm(admin))
 	SetPaused(cross(cur), id, false)
 	pay(1_000_000)
@@ -321,6 +328,7 @@ func TestAdminControls(cur realm, t *testing.T) {
 
 	// bond and cap settings
 	pay(0)
+	admin = testAdmin
 	testing.SetRealm(testing.NewUserRealm(admin))
 	uassert.AbortsContains(t, cur, "bond must be between", func() {
 		SetCreatorBond(cross(cur), 10)
