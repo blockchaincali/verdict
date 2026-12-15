@@ -100,7 +100,7 @@ export default function Home() {
           </a>
           <span aria-hidden="true">·</span>
           <a href="https://github.com/blockchaincali/verdict" target="_blank" rel="noreferrer">
-            Open source, 17 tests
+            Open source, 21 tests
           </a>
           <span aria-hidden="true">·</span>
           <span>Works in gnoweb with no website</span>
@@ -160,8 +160,8 @@ export default function Home() {
           <li>
             <b>Wait for the result</b>
             <p>
-              GovDAO markets settle from the vote itself. Community markets are resolved by their creator, who
-              can&apos;t bet on them.
+              GovDAO markets settle from the vote itself. In community markets the creator proposes the result, and
+              it only becomes final after a 48-hour window in which anyone can dispute it.
             </p>
           </li>
           <li>
@@ -185,14 +185,17 @@ export default function Home() {
             </p>
           </div>
           <div>
-            <b>Creators can&apos;t bet</b>
-            <p>Whoever opens a community market resolves it, so the contract won&apos;t let them take a side.</p>
+            <b>Creators have skin in the game</b>
+            <p>
+              Opening a community market locks a 2 GNOT bond. The creator can&apos;t bet on it, and a wrong result can
+              be disputed for 48 hours. Whoever was wrong loses their bond.
+            </p>
           </div>
           <div>
             <b>Money never gets stuck</b>
             <p>
-              If a community market isn&apos;t resolved within 7 days of closing, anyone can void it and everyone is
-              refunded.
+              No result within 7 days of closing, or no ruling on a dispute within 14 days, and anyone can void the
+              market so everyone is refunded.
             </p>
           </div>
           <div>
@@ -265,7 +268,7 @@ export default function Home() {
           >
             <span className="tag">For builders</span>
             <b>JSON read API</b>
-            <p>MarketsJSON, MarketJSON, UserJSON and LeaderboardJSON for bots and other frontends, via qeval.</p>
+            <p>MarketsJSON, MarketJSON, UserJSON, LeaderboardJSON, CreatorsJSON and ConfigJSON for bots and other frontends, via qeval.</p>
           </a>
         </div>
       </section>
