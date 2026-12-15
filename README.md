@@ -187,6 +187,15 @@ Deploy on Vercel:
    - `NEXT_PUBLIC_SITE_URL`: your Vercel URL
 3. Deploy.
 
+## Credits
+
+Verdict's own code is Apache-2.0. It builds on:
+
+- **Gno packages, deployed on-chain:** `gno.land/p/nt/avl/v0`, `gno.land/p/nt/ufmt/v0`, `gno.land/p/moul/md/v0`, `gno.land/p/moul/txlink/v0`, plus `gno.land/r/gov/dao` (read for GovDAO results) and `gno.land/r/sys/users` (usernames). These are part of [gnolang/gno](https://github.com/gnolang/gno) and are used under its license.
+- **Web app:** [Next.js](https://nextjs.org) and [React](https://react.dev) (MIT).
+- **Wallet:** [Adena](https://adena.app), through its injected browser API.
+- **Fonts:** [Bricolage Grotesque](https://fonts.google.com/specimen/Bricolage+Grotesque) and [Instrument Sans](https://fonts.google.com/specimen/Instrument+Sans), via Fontsource (SIL Open Font License 1.1).
+
 ## License
 
 Apache-2.0
