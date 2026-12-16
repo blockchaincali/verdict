@@ -8,6 +8,7 @@ import { MIN_BET_GNOT, SITE_URL, UGNOT, gnowebLink } from "@/lib/config";
 import { gnot, mult, pct, short, timeLeft, when, who } from "@/lib/format";
 import type { Market, Position, RealmConfig } from "@/lib/types";
 import { useWallet } from "./Wallet";
+import GovVotes from "./GovVotes";
 import { ErrorBox, OddsBar, Spinner, StatusPill } from "./ui";
 
 const QUICK = [1, 10, 100];
@@ -209,6 +210,13 @@ export default function MarketView({ id }: { id: number }) {
                 View proposal #{m.proposalId} ↗
               </a>
             </p>
+          )}
+
+          {m.kind === "govdao" && (
+            <GovVotes
+              proposalId={m.proposalId}
+              link={gnowebLink().replace(/\/r\/.*$/, `/r/gov/dao:${m.proposalId}`)}
+            />
           )}
         </div>
 

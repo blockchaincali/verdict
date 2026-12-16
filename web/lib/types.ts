@@ -93,3 +93,12 @@ export interface LeaderEntry {
   wins: number;
   settled: number;
 }
+
+export interface ProposalVotes {
+  id: number;
+  state: "open" | "accepted" | "rejected" | "unknown";
+  yes: number; // percent of voting power, 0-100
+  no: number;
+  abstain: number;
+  tiers: string;
+}

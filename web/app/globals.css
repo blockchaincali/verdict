@@ -359,3 +359,14 @@ h3 { margin: 0 0 10px; font-size: 1.1rem; }
   .trust-grid, .built-grid, .start-steps { grid-template-columns: 1fr; }
   .trust, .start, .built { margin-top: 64px; }
 }
+
+/* live GovDAO vote panel */
+.govvotes { margin-top: 16px; display: grid; gap: 10px; }
+.govvotes-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.govvotes-head h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+.govvotes-row { display: grid; grid-template-columns: 64px 1fr 56px; align-items: center; gap: 12px; font-size: 0.9rem; }
+.govvotes-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.govvotes-track { height: 8px; border-radius: 99px; background: var(--line-soft); overflow: hidden; }
+.govvotes-track > div { height: 100%; border-radius: 99px; transition: width 0.8s ease; }
+.livedot { width: 8px; height: 8px; border-radius: 50%; background: var(--yes); box-shadow: 0 0 0 0 rgba(79, 209, 161, 0.6); animation: livepulse 1.8s infinite; }
+@keyframes livepulse { 0% { box-shadow: 0 0 0 0 rgba(79, 209, 161, 0.55); } 70% { box-shadow: 0 0 0 8px rgba(79, 209, 161, 0); } 100% { box-shadow: 0 0 0 0 rgba(79, 209, 161, 0); } }

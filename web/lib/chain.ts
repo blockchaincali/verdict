@@ -1,7 +1,7 @@
 // Server-side reads from the Gno RPC. Only used in route handlers and server
 // components, so the browser never talks to the RPC directly (no CORS issues).
 import { REALM_PATH, RPC_URL } from "./config";
-import type { CreatorRow, GovProposal, LeaderEntry, LeaderRow, Market, RealmConfig, UserRecord } from "./types";
+import type { CreatorRow, GovProposal, ProposalVotes, LeaderEntry, LeaderRow, Market, RealmConfig, UserRecord } from "./types";
 
 /** Evaluates `<realm>.<expr>` with vm/qeval_json and returns the first result's string value. */
 async function qevalString(expr: string): Promise<string> {
@@ -172,4 +172,22 @@ export async function getLeaderboardSettled(limit = 50): Promise<LeaderEntry[]> 
   });
   out.sort((a, b) => b.profit - a.profit || b.wins - a.wins || b.atStake - a.atStake);
   return out.slice(0, limit);
+}
+
+/**
+ * Live vote shares on one GovDAO proposal, read from its gnoweb page
+ * (the "### Stats" section). Display only: settlement is done by the realm.
+ */
+export async function getProposalVotes(id: number): Promise<ProposalVotes> {
+  const md = await qrender("gno.land/r/gov/dao", String(int(id)));
+  const num = (label: string) => {
+    const m = md.match(new RegExp("\\b" + label + "[\\s*_]*PERCENT[\\s*_:]*([0-9.]+)\\s*%", "i"));
+    return m ? Math.max(0, Math.min(100, Number(m[1]))) : 0;
+  };
+  let state: ProposalVotes["state"] = "unknown";
+  if (/HAS BEEN ACCEPTED/i.test(md)) state = "accepted";
+  else if (/HAS BEEN (REJECTED|DENIED)/i.test(md)) state = "rejected";
+  else if (/open for votes/i.test(md)) state = "open";
+  const tiers = (md.match(/Tiers eligible to vote:\s*([^\n]*)/i)?.[1] || "").replace(/[*_]/g, "").trim();
+  return { id, state, yes: num("YES"), no: num("NO"), abstain: num("ABSTAIN"), tiers };
 }
