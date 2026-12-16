@@ -8,7 +8,7 @@
 - **Live realm on Gno.land mainnet:** [gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict](https://gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict)
 - **Payout package on mainnet:** [gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel](https://gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel)
 - **Testnet (Onyx):** [realm](https://onyx.testnets.gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict) · [package](https://onyx.testnets.gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel)
-- **Demo video:** [youtu.be/VQMTmff4oMQ](https://youtu.be/VQMTmff4oMQ)
+- **Demo video:** [youtu.be/1FZ1VKi0-rE](https://youtu.be/1FZ1VKi0-rE)
 
 Verdict is a prediction market on Gno.land. You bet GNOT on yes/no questions. Everyone on the winning side splits the pool.
 
@@ -55,7 +55,7 @@ No wallet? Every market, pool and result is readable without one, on the web app
 | Public code repository | This repo (Apache-2.0) |
 | Genuine Gno component | One realm and one reusable package, both in `gno.land/` |
 | README | This file |
-| Demo video | [youtu.be/VQMTmff4oMQ](https://youtu.be/VQMTmff4oMQ) |
+| Demo video | [youtu.be/1FZ1VKi0-rE](https://youtu.be/1FZ1VKi0-rE) |
 
 ## Two kinds of markets
 
