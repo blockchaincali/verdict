@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  gno-tests:
+    name: Gno tests (realm + package)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get gno
+        run: git clone --depth 1 https://github.com/gnolang/gno /tmp/gno
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: /tmp/gno/go.mod
+          cache: false
+
+      - name: Install gno
+        run: cd /tmp/gno/gnovm && make install && gno version || true
+
+      - name: Test parimutuel package
+        working-directory: gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel
+        run: gno test . -v
+
+      - name: Test verdict realm
+        working-directory: gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict
+        run: gno test . -v
+
+  web:
+    name: Web app (typecheck + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
