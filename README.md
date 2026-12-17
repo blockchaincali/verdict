@@ -1,5 +1,7 @@
 # Verdict
 
+[![CI](https://github.com/blockchaincali/verdict/actions/workflows/ci.yml/badge.svg)](https://github.com/blockchaincali/verdict/actions/workflows/ci.yml) [![Live on Gno.land mainnet](https://img.shields.io/badge/Gno.land-mainnet-4fd1a1)](https://gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict) [![Tests](https://img.shields.io/badge/tests-21%20passing-4fd1a1)](#)
+
 ![Verdict: put your GNOT where your opinion is. Prediction markets on Gno.land](docs/cover.gif)
 
 **Put your GNOT where your opinion is.**
@@ -42,7 +44,8 @@ No wallet? Every market, pool and result is readable without one, on the web app
 
   ![The Verdict realm in gnoweb: markets, a market page with positions, and its on-chain source](docs/gnoweb.gif)
 - **A package other builders can import.** `p/.../parimutuel` keeps pool accounting coin-agnostic, for brackets, office pools or other markets.
-- **Tested.** 17 tests across the realm and the package, including one that proves a fake status pasted into a proposal can't settle a market.
+- **Live GovDAO vote on every market.** Each GovDAO market page in the web app shows the proposal's current YES, NO and abstain shares, read live from `r/gov/dao`, so bettors can watch the vote move before it's decided.
+- **Tested on every push.** 21 tests across the realm and the package, including one that proves a fake status pasted into a proposal can't settle a market. GitHub Actions runs them, plus a typecheck and build of the web app, on every commit.
 
 ![The contract refuses to let a market's creator bet on it](docs/market.jpg)
 
@@ -136,12 +139,9 @@ Requires the Gno toolchain (Linux, macOS or WSL).
 ```bash
 git clone https://github.com/gnolang/gno && cd gno && make install
 
-# put the code where the toolchain can resolve imports
-cp -r /path/to/verdict/gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh examples/gno.land/p/
-cp -r /path/to/verdict/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh examples/gno.land/r/
-
-gno test ./examples/gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel/ -v
-gno test ./examples/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict/ -v
+# run each package's tests from its own folder (this is what CI runs)
+cd /path/to/verdict/gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel && gno test . -v
+cd /path/to/verdict/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict && gno test . -v
 
 # local chain + gnoweb with hot reload
 gnodev ./examples/gno.land/p/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/parimutuel ./examples/gno.land/r/g1ur6vq9feg6ehnvgysf2chm49a6z3yguzf80rjh/verdict
